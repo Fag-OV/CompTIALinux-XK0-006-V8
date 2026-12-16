@@ -1,0 +1,78 @@
+/* Domínio 5.0 · Troubleshooting (22%) */
+XK.content[5] = {
+  cards: [
+    { f: "SLA, SLO e SLI", b: "SLI: a medida (ex.: % de requisições com sucesso). SLO: a meta interna para essa medida (99,9%). SLA: o acordo com o cliente, com consequências se falhar." },
+    { f: "SNMP: trap x MIB", b: "Trap: alerta que o agente envia por conta própria ao gerente (porta 162). MIB: o catálogo dos dados que podem ser consultados (porta 161)." },
+    { f: "Disco cheio, mas df mostra espaço livre", b: "Provavelmente acabaram os inodes. Confira com `df -i` e procure diretórios com milhões de arquivos pequenos." },
+    { f: "Apaguei o log e o espaço não voltou", b: "Um processo ainda tem o arquivo aberto. `lsof | grep deleted` mostra qual. Reinicie o serviço (ou trunque o arquivo em vez de apagar)." },
+    { f: "Processo morreu sem erro e faltava memória", b: "Foi o OOM killer. Confirme com `dmesg` ou `journalctl -k` procurando `Out of memory: Killed process`." },
+    { f: "top mostra wa alto", b: "A CPU está esperando I/O: o gargalo é o disco ou o storage. Investigue com `iostat -x`, `iotop` e `pidstat -d`." },
+    { f: "Load average alto", b: "Compare com o número de CPUs (`nproc`). Load de 12 em 4 CPUs = fila de processos esperando CPU ou I/O." },
+    { f: "Swap sendo usada o tempo todo", b: "`vmstat 1`: as colunas `si`/`so` mostram troca com o swap. Valores altos e constantes = falta de RAM." },
+    { f: "Pinga o IP, mas não o nome", b: "Problema de DNS. Veja `/etc/resolv.conf`, `resolvectl status`, `/etc/nsswitch.conf` e teste com `dig`." },
+    { f: "Pinga a rede local, mas não a internet", b: "Falta rota padrão ou o gateway está errado. `ip route` deve mostrar `default via <gateway>`." },
+    { f: "Pings funcionam, transferências grandes travam", b: "Sinal típico de MTU incompatível. Teste com `ping -M do -s 1472 destino` e ajuste o MTU." },
+    { f: "Serviço escuta, mas ninguém de fora conecta", b: "Se `ss -tulpn` mostra a porta aberta, olhe o firewall (`firewall-cmd --list-all`, `ufw status`) e o endereço em que o serviço escuta (127.0.0.1 x 0.0.0.0)." },
+    { f: "Serviço não sobe numa porta fora do padrão com SELinux", b: "Adicione a porta ao tipo certo: `semanage port -a -t http_port_t -p tcp 8081`." },
+    { f: "Root não consegue alterar um arquivo", b: "Veja os atributos com `lsattr`. Um `i` (imutável) bloqueia até o root; remova com `chattr -i`." },
+    { f: "Kernel panic depois de atualizar", b: "No menu do GRUB, inicie o kernel anterior. Depois investigue o novo kernel ou o initramfs dele." },
+    { f: "Filesystem não monta no boot", b: "Confira o `/etc/fstab` contra o `blkid` (UUID errado é clássico) e teste com `mount -a`. No emergency mode o root vem em read-only: `mount -o remount,rw /`." }
+  ],
+  lab: [
+    { t: "Esgote os inodes (de propósito)", d: "Num filesystem pequeno de teste, veja a diferença entre espaço e inodes.",
+      cmd: "$ truncate -s 50M /tmp/mini.img && mkfs.ext4 -N 500 /tmp/mini.img\n$ sudo mkdir /mnt/mini && sudo mount -o loop /tmp/mini.img /mnt/mini\n$ sudo bash -c 'for i in $(seq 1 600); do touch /mnt/mini/f$i; done'\n$ df -h /mnt/mini; df -i /mnt/mini",
+      check: "o `df -h` mostra espaço livre e o `df -i` mostra 100% de uso." },
+    { t: "O arquivo apagado que ainda ocupa espaço", d: "Reproduza o caso clássico com um processo segurando o arquivo.",
+      cmd: "$ dd if=/dev/zero of=/tmp/grande bs=1M count=200\n$ tail -f /tmp/grande > /dev/null &\n$ rm /tmp/grande; df -h /tmp\n$ lsof | grep deleted\n$ kill %1; df -h /tmp",
+      check: "o espaço só volta depois do `kill`." },
+    { t: "Diagnóstico de desempenho", d: "Gere carga e leia os indicadores.",
+      cmd: "$ nproc; uptime\n$ yes > /dev/null & yes > /dev/null &\n$ top          # veja us, sy, wa e load average\n$ vmstat 1 5   # r, si, so, wa\n$ mpstat -P ALL 1 3; pidstat 1 3\n$ kill %1 %2",
+      check: "você identifica pelo `top` que o gargalo é CPU e não disco." },
+    { t: "Rede passo a passo", d: "Siga a ordem: link, IP, rota, DNS, porta.",
+      cmd: "$ ip -br link; ethtool eth0 | grep -E 'Speed|Duplex|Link'\n$ ip -br addr; ip route\n$ ping -c2 $(ip route | awk '/default/{print $3}')\n$ ping -c2 1.1.1.1; dig +short example.com\n$ tracepath example.com; mtr -rw example.com\n$ nc -zv example.com 443",
+      check: "você sabe em qual camada parar se um dos passos falhar." },
+    { t: "Quebre e conserte o fstab", d: "Treine o modo de emergência numa VM com snapshot.",
+      cmd: "# tire um snapshot antes!\n$ echo 'UUID=0000-errado /teste xfs defaults 0 0' | sudo tee -a /etc/fstab\n$ sudo reboot\n# no emergency mode:\n# mount -o remount,rw /\n# vi /etc/fstab   (remova a linha)\n# systemctl daemon-reload; reboot",
+      check: "o sistema volta a iniciar normalmente." },
+    { t: "Logs de falha de serviço", d: "Faça uma unit falhar e leia o motivo.",
+      cmd: "$ sudo systemctl edit --full --force quebrado.service\n# [Service]\n# ExecStart=/usr/bin/naoexiste\n$ sudo systemctl daemon-reload; sudo systemctl start quebrado\n$ systemctl status quebrado\n$ journalctl -xeu quebrado\n$ systemctl --failed",
+      check: "o `journalctl` mostra o motivo (arquivo não encontrado)." }
+  ],
+  classify: {
+    title: "Sintoma: o problema está na CPU, na memória, no disco ou na rede?",
+    cats: ["CPU", "Memória", "Disco / storage", "Rede"],
+    items: [
+      { t: "us% em 98% no top", c: 0 }, { t: "muitas trocas de contexto (cs no vmstat)", c: 0 }, { t: "load alto com wa baixo", c: 0, why: "Load alto sem iowait indica fila esperando CPU." },
+      { t: "si/so altos no vmstat", c: 1, why: "si/so são trocas com o swap." }, { t: "Out of memory: Killed process", c: 1 }, { t: "uso constante de swap", c: 1 },
+      { t: "wa em 80% no top", c: 2 }, { t: "await alto no iostat", c: 2 }, { t: "inodes em 100%", c: 2 },
+      { t: "packet drops na interface", c: 3 }, { t: "jitter na chamada de voz", c: 3 }, { t: "latência alta no mtr", c: 3 }
+    ]
+  },
+  questions: [
+    { ref: "5.1", q: "A equipe definiu que 99,9% das requisições devem responder em menos de 300 ms. Essa meta interna é um:", o: ["SLO", "SLA", "SLI", "MIB"], e: "O SLI é a medida (tempo de resposta); o SLO é a meta para ela; o SLA é o acordo formal com o cliente." },
+    { ref: "5.1", q: "Um switch envia por conta própria um alerta ao servidor de monitoramento quando uma porta cai. Isso é um:", o: ["Trap SNMP", "MIB", "Health check", "Webhook de entrada"], e: "Traps são mensagens não solicitadas do agente (porta 162). A MIB descreve os dados consultáveis." },
+    { ref: "5.1", q: "Qual é a vantagem de um monitoramento agentless?", o: ["Não precisa instalar software nos servidores monitorados", "Coleta sempre mais métricas que um agente", "Não usa a rede", "Funciona sem nenhuma credencial"], e: "Agentless coleta por protocolos já existentes (SSH, SNMP, APIs). Agentes coletam mais detalhes locais." },
+    { ref: "5.2", q: "Aplicações dão `No space left on device`, mas `df -h` mostra 40% de uso. Qual a causa mais provável?", o: ["Inodes esgotados; confirme com df -i", "Disco com defeito; confirme com badblocks", "Quota do usuário; confirme com du -sh", "Montado como somente leitura; confirme com lsblk"], e: "Milhões de arquivos pequenos acabam com os inodes antes do espaço." },
+    { ref: "5.2", q: "Depois de uma atualização, o servidor dá kernel panic ao iniciar. Qual o primeiro passo para voltar ao ar?", o: ["Escolher o kernel anterior no menu do GRUB", "Reinstalar o sistema", "Rodar fsck no /boot", "Trocar a memória RAM"], e: "As distros mantêm o kernel anterior no menu justamente para isso." },
+    { ref: "5.2", q: "O boot cai no emergency mode e o log mostra que um UUID do `/etc/fstab` não existe. Como confirmar o UUID correto do disco?", o: ["blkid", "lsmod", "lspci", "uname -a"], e: "O `blkid` mostra UUID e tipo de filesystem. Corrija o fstab e teste com `mount -a`." },
+    { ref: "5.2", q: "Um comando instalado em `/opt/app/bin` dá `command not found`, mas funciona com o caminho completo. O que está errado?", o: ["O diretório não está no PATH", "O pacote está corrompido", "Falta o bit SUID", "O SELinux está em enforcing"], e: "Adicione o caminho ao PATH, por exemplo num arquivo em `/etc/profile.d/`." },
+    { ref: "5.2", q: "Um processo Java foi encerrado de repente, sem erro da aplicação, e o servidor estava com pouca memória. Onde confirmar a causa?", o: ["dmesg ou journalctl -k, procurando Out of memory", "free -h", "/etc/security/limits.conf", "/proc/meminfo"], e: "O OOM killer registra no log do kernel qual processo matou. `free` e `/proc/meminfo` mostram só o estado atual." },
+    { ref: "5.2", q: "O `df` mostra `/var` cheio, você apagou um log de 20 GB e o espaço não voltou. O que fazer?", o: ["Achar o processo com lsof | grep deleted e reiniciar o serviço", "Rodar fsck em /var", "Rodar sync", "Apagar mais arquivos"], e: "O espaço só é liberado quando o último processo fecha o arquivo." },
+    { ref: "5.3", q: "Um servidor pinga `8.8.8.8`, mas `ping example.com` falha com `Name or service not known`. O que verificar primeiro?", o: ["A resolução de nomes: resolv.conf, resolvectl e nsswitch.conf", "A rota padrão", "O MTU da interface", "O firewall para ICMP"], e: "Se o IP responde, rota e conectividade estão ok: o problema é DNS." },
+    { ref: "5.3", q: "O servidor alcança hosts da própria sub-rede, mas nenhum endereço externo. O que é mais provável?", o: ["Rota padrão ausente ou gateway errado", "DNS mal configurado", "Cabo desconectado", "Conflito de nomes no /etc/hosts"], e: "Confira `ip route` em busca de `default via`. Com o cabo desconectado nem a sub-rede responderia." },
+    { ref: "5.3", q: "Pings e SSH funcionam, mas transferências grandes por uma VPN travam no meio. Qual a causa mais provável?", o: ["MTU incompatível no caminho", "DNS lento", "Firewall bloqueando a porta 22", "IP duplicado"], e: "Pacotes grandes são descartados quando excedem o MTU e a fragmentação falha. Teste com `ping -M do -s <tamanho>`." },
+    { ref: "5.3", q: "Qual comando mostra a velocidade, o duplex e se o link da placa de rede está ativo?", o: ["ethtool eth0", "ip route", "dig", "ss -s"], e: "Problemas de negociação aparecem como velocidade ou duplex errados no `ethtool`." },
+    { ref: "5.3", q: "O nginx aparece escutando em `127.0.0.1:80` no `ss -tulpn`, e outras máquinas não conseguem acessar. Qual o problema?", o: ["O serviço escuta só na interface de loopback", "O firewall está desligado", "O DNS está errado", "Falta o bit de execução no nginx"], e: "Em 127.0.0.1 só a própria máquina conecta. Configure para escutar em 0.0.0.0 ou no IP da interface." },
+    { ref: "5.3", q: "Duas máquinas na rede alternam a conectividade e o log mostra `duplicate address detected`. Qual o problema?", o: ["Conflito de IP", "MTU errado", "Problema de DNS", "Rota padrão duplicada"], e: "Dois hosts com o mesmo IP disputam o endereço na tabela ARP dos vizinhos. Compare MACs com `ip neigh`." },
+    { ref: "5.4", q: "Você configurou o Apache para escutar na porta 8081 e ele não sobe; o log do SELinux mostra uma negação de bind. Qual a correção adequada?", o: ["semanage port -a -t http_port_t -p tcp 8081", "setenforce 0", "chmod 777 /etc/httpd", "restorecon -Rv /etc/httpd"], e: "O SELinux só deixa o httpd usar portas do tipo `http_port_t`. Desativar o SELinux não é correção." },
+    { ref: "5.4", q: "Nem o root consegue editar `/etc/resolv.conf`; dá `Operation not permitted`. O que verificar?", o: ["Os atributos do arquivo com lsattr", "O PATH do root", "O umask", "O dono do diretório /etc"], e: "O atributo `i` (imutável) bloqueia até o root. Remova com `chattr -i`." },
+    { ref: "5.4", q: "Usuários recebem aviso de certificado no site interno desde ontem. Qual comando confere a validade do certificado?", o: ["openssl x509 -in cert.pem -noout -dates", "gpg --verify cert.pem", "sha256sum cert.pem", "ssh-keygen -l -f cert.pem"], e: "O `notAfter` mostra quando o certificado expira." },
+    { ref: "5.4", q: "O `dnf update` falha com erro de assinatura GPG num repositório de terceiros. Qual a correção segura?", o: ["Importar a chave GPG oficial do fornecedor e tentar de novo", "Desativar gpgcheck em todos os repositórios", "Apagar o cache e ignorar o erro", "Instalar os pacotes com rpm --nosignature"], e: "Desativar a verificação abre espaço para pacotes adulterados (cadeia de suprimentos)." },
+    { ref: "5.4", q: "Um cliente antigo não consegue conectar ao servidor depois de você desativar o TLS 1.0 e 1.1. Que tipo de problema é esse?", o: ["Falha de negociação de protocolo/cifra", "Certificado expirado", "Erro de DNS", "Conflito de IP"], e: "Cliente e servidor não têm uma versão de TLS ou cifra em comum. A saída correta é atualizar o cliente, não reativar protocolos fracos." },
+    { ref: "5.5", q: "O `top` mostra 2% us, 1% sy e 85% wa. Onde está o gargalo?", o: ["Disco ou storage (I/O)", "CPU", "Memória", "Rede"], e: "`wa` é a CPU parada esperando I/O. Investigue com `iostat -x`, `iotop` e `pidstat -d`." },
+    { ref: "5.5", q: "Um servidor com 4 CPUs mostra load average de 12 há uma hora. O que isso indica?", o: ["Há bem mais processos querendo CPU ou I/O do que o sistema consegue atender", "O servidor está ocioso", "Há 12 usuários logados", "A memória está 12% usada"], e: "Compare o load com `nproc`. Acima do número de CPUs há fila." },
+    { ref: "5.5", q: "No `vmstat 1`, as colunas `si` e `so` estão sempre altas. O que está acontecendo?", o: ["O sistema troca páginas com o swap o tempo todo por falta de RAM", "A CPU está ociosa", "O disco está cheio", "Há perda de pacotes"], e: "Swapping constante deixa tudo lento. Reduza o consumo ou aumente a memória." },
+    { ref: "5.5", q: "Há milhares de tentativas de login falhas por minuto no `/var/log/secure`. Qual medida ajuda imediatamente?", o: ["Bloquear os IPs abusivos com fail2ban ou firewall", "Aumentar a swap", "Aumentar o MTU", "Reiniciar o sshd a cada hora"], e: "Ataques de força bruta geram carga e risco. Também vale exigir chave e desativar senha no SSH." },
+    { ref: "5.5", q: "O boot de um servidor ficou bem mais lento depois de uma mudança. Qual comando mostra quais units estão atrasando?", o: ["systemd-analyze blame", "uptime", "free -h", "ss -tulpn"], e: "`systemd-analyze critical-chain` também mostra a cadeia que define o tempo total." }
+  ]
+};

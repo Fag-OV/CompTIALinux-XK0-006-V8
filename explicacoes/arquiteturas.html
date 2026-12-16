@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Os Idiomas da CPU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: quatro "idiomas" (arquiteturas) como fichas no topo; painel da escolhida; depois o simulador "Vai rodar?" e o jogo de pistas */
+:root {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #55627a;
+  --line: #d3dae6;
+  --accent: #e8962e;
+  --accent-soft: #fbe6c8;
+  --done: #2a9d8f;
+  --done-soft: #d4efeb;
+  --warn: #b7791f;
+  --warn-soft: #f6ead2;
+  --bad: #c8553d;
+  --bad-soft: #f7dcd5;
+  --term-bg: #14213d;
+  --term-fg: #dfe7f3;
+  --term-dim: #8fa0bd;
+  --term-ok: #5fd3b0;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+    --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a;
+    --warn: #e3b25e; --warn-soft: #3a3020; --bad: #e88a73; --bad-soft: #43261f;
+    --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+  --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a;
+  --warn: #e3b25e; --warn-soft: #3a3020; --bad: #e88a73; --bad-soft: #43261f;
+  --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 30px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 6vw, 52px); line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
+h2.sec { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.15; margin: 0 0 6px; }
+.lead { margin: 0; max-width: 66ch; color: var(--muted); font-size: 18px; }
+.lead strong { color: var(--ink); }
+.sub { margin: 0 0 14px; color: var(--muted); max-width: 64ch; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 15px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1407; }
+
+/* fichas */
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.chip-card { border: 2px solid var(--line); background: var(--surface); border-radius: 16px; padding: 14px; text-align: left; display: grid; gap: 10px; transition: border-color .2s, transform .2s; }
+.chip-card:hover { border-color: var(--accent); }
+.chip-card.sel { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-3px); }
+.chip-card .cpu { width: 54px; height: 54px; }
+.chip-card .cpu rect.die { fill: var(--accent-soft); stroke: currentColor; }
+.chip-card.sel .cpu rect.die { fill: var(--surface); }
+.chip-card .cpu.spin { animation: wiggle .5s ease; }
+@keyframes wiggle { 30% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } }
+.chip-card .nm { font-family: var(--mono); font-weight: 600; font-size: 18px; line-height: 1.2; }
+.chip-card .nk { font-size: 14px; color: var(--muted); line-height: 1.3; }
+
+/* painel */
+.panel { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+.panel .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.panel h3 { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.15; margin: 0; text-wrap: balance; }
+.panel p { margin: 0; }
+.panel h4 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.story { font-size: 17px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-family: var(--mono); font-size: 14px; }
+.term { background: var(--term-bg); border-radius: 12px; overflow: hidden; }
+.term-bar { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--term-dim); opacity: .6; }
+.term pre { margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--term-fg); white-space: pre-wrap; word-break: break-word; }
+.term .p { color: var(--term-ok); }
+.term .d { color: var(--term-dim); }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; }
+.trap { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 15px; }
+.trap strong { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+
+/* tabela */
+.tbl-wrap { overflow-x: auto; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 15px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.mono { font-family: var(--mono); font-size: 14px; }
+tr:last-child td { border-bottom: none; }
+td:first-child { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+
+/* simulador */
+.sim { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 18px; }
+.sim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: end; }
+.sim label { display: grid; gap: 6px; font-weight: 700; font-size: 15px; }
+.sim select { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-family: var(--mono); font-size: 14px; width: 100%; }
+.arrow { font-family: var(--mono); font-size: 22px; color: var(--muted); padding-bottom: 8px; }
+.result { border-radius: 14px; padding: 16px 18px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.result.ok { background: var(--done-soft); }
+.result.warn { background: var(--warn-soft); }
+.result.no { background: var(--bad-soft); }
+.badge { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 26px; color: #fff; }
+.result.ok .badge { background: var(--done); }
+.result.warn .badge { background: var(--warn); }
+.result.no .badge { background: var(--bad); }
+.result.anim .badge { animation: stamp .45s ease; }
+@keyframes stamp { 0% { transform: scale(1.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.result b { display: block; font-family: var(--display); font-size: 20px; line-height: 1.2; margin-bottom: 2px; }
+.result p { margin: 0; font-size: 15px; }
+.fix { margin: 8px 0 0; padding-left: 18px; font-size: 15px; }
+
+/* jogo */
+.game { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 14px; }
+.q-count { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--done); width: 0; transition: width .4s; }
+.clue { font-family: var(--mono); font-size: 19px; background: var(--term-bg); color: var(--term-fg); border-radius: 12px; padding: 16px 18px; word-break: break-word; }
+.opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.opt { border: 2px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px; font-family: var(--mono); font-weight: 600; font-size: 15px; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt.right { border-color: var(--done); background: var(--done-soft); animation: bump .4s ease; }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); animation: shake .4s ease; }
+.opt:disabled { cursor: default; }
+@keyframes bump { 50% { transform: scale(1.05); } }
+@keyframes shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.feedback { border-radius: 10px; padding: 10px 14px; font-size: 15px; background: var(--bg); min-height: 46px; }
+.feedback.ok { background: var(--done-soft); }
+.feedback.no { background: var(--bad-soft); }
+.score { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; margin: 0; }
+
+@media (max-width: 860px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { grid-template-columns: 1fr; }
+  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .sim-row { grid-template-columns: 1fr; }
+  .arrow { display: none; }
+  .panel, .sim, .game { padding: 18px; }
+  .chip-card .cpu { width: 42px; height: 42px; }
+  .chip-card .nm { font-size: 16px; }
+  .clue { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<style>body{margin:0}[hidden]{display:none!important}.wrap>*{min-width:0}.back{display:inline-block;font-family:var(--mono);font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:-12px}.back:hover{color:var(--ink)}</style>
+<style id="palette">
+/* Paleta Monocromático: preto, branco e cinzas; verde só para acertos; azul elétrico no terminal */
+:root { --bg: #ffffff; --surface: #ffffff; --ink: #0a0a0a; --muted: #666666; --line: #e3e3e3;
+  --accent: #0a0a0a; --accent-soft: #f0f0f0; --on-accent: #ffffff;
+  --done: #15803d; --done-soft: #dcfce7; --bad: #0a0a0a; --bad-soft: #f0f0f0;
+  --warn: #0057ff; --warn-soft: #e5eeff; --wall: #0a0a0a; --floor: #ffffff;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; }
+.btn.primary, .badge { color: var(--on-accent) !important; }
+</style>
+<link rel="icon" href="../assets/tux.svg">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="../index.html">← CompTIA Linux+ XK0-006 V8</a>
+  <header>
+    <p class="eyebrow">CompTIA Linux+ · objetivo 1.1 · Server architectures</p>
+    <h1>Os idiomas da CPU</h1>
+    <p class="lead">Cada arquitetura é um <strong>idioma</strong> que o processador entende. Um programa é escrito (compilado) em um idioma só, e por isso o pacote precisa ser da mesma arquitetura do servidor. Clique em cada idioma, teste no simulador e jogue no final.</p>
+  </header>
+
+  <section>
+    <div class="cards" id="cards" role="tablist" aria-label="Arquiteturas"></div>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <div class="col">
+      <h3 id="pTitle"></h3>
+      <p class="story" id="pStory"></p>
+      <dl class="facts" id="pFacts"></dl>
+    </div>
+    <div class="col">
+      <div class="term"><div class="term-bar"><i></i><i></i><i></i></div><pre id="pTerm"></pre></div>
+      <div><h4>Para a prova</h4><ul class="chips" id="pChips"></ul></div>
+      <div class="trap"><strong>Pegadinha</strong><span id="pTrap"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">Lado a lado</h2>
+    <p class="sub">RISC usa instruções simples e gasta menos energia. CISC usa instruções mais complexas. Os nomes mudam entre a família RPM e a família Debian.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Arquitetura</th><th>Bits</th><th>Tipo</th><th>uname -m</th><th>RPM / Debian</th><th>Onde aparece</th></tr></thead>
+        <tbody>
+          <tr><td>x86</td><td>32</td><td>CISC</td><td class="mono">i686</td><td class="mono">i686 / i386</td><td>PCs antigos, legado</td></tr>
+          <tr><td>x86_64 / AMD64</td><td>64</td><td>CISC</td><td class="mono">x86_64</td><td class="mono">x86_64 / amd64</td><td>Intel Xeon, AMD EPYC: a maioria dos servidores</td></tr>
+          <tr><td>AArch64</td><td>64</td><td>RISC</td><td class="mono">aarch64</td><td class="mono">aarch64 / arm64</td><td>Raspberry Pi, AWS Graviton, Ampere, Apple M</td></tr>
+          <tr><td>RISC-V</td><td>64 (e 32)</td><td>RISC</td><td class="mono">riscv64</td><td class="mono">riscv64 / riscv64</td><td>Embarcados, IoT, placas de teste</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sim">
+    <div>
+      <h2 class="sec">Vai rodar?</h2>
+      <p class="sub" style="margin:0">Escolha para qual idioma o programa foi compilado e em qual servidor você quer rodar.</p>
+    </div>
+    <div class="sim-row">
+      <label for="from">Programa compilado para
+        <select id="from">
+          <option value="x86">x86 (32 bits) · app-1.0.i686.rpm</option>
+          <option value="x86_64" selected>x86_64 · app-1.0.x86_64.rpm</option>
+          <option value="aarch64">AArch64 · app_1.0_arm64.deb</option>
+          <option value="riscv">RISC-V · app_1.0_riscv64.deb</option>
+          <option value="noarch">noarch / all · script Python ou Bash</option>
+        </select>
+      </label>
+      <span class="arrow" aria-hidden="true">→</span>
+      <label for="to">Servidor com CPU
+        <select id="to">
+          <option value="x86">x86 (32 bits)</option>
+          <option value="x86_64">x86_64 (Intel Xeon / AMD EPYC)</option>
+          <option value="aarch64" selected>AArch64 (AWS Graviton / Raspberry Pi)</option>
+          <option value="riscv">RISC-V</option>
+        </select>
+      </label>
+    </div>
+    <div class="result" id="result" aria-live="polite">
+      <span class="badge" id="rBadge"></span>
+      <div><b id="rTitle"></b><p id="rText"></p><ul class="fix" id="rFix"></ul></div>
+    </div>
+  </section>
+
+  <section class="game" id="game">
+    <div>
+      <h2 class="sec">Jogo: de qual arquitetura é?</h2>
+      <p class="sub" style="margin:0">Leia a pista e escolha a arquitetura. São 8 pistas por rodada.</p>
+    </div>
+    <div class="q-count" id="qCount"></div>
+    <div class="bar"><span id="qBar"></span></div>
+    <div class="clue" id="qClue"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="feedback" id="qFeed">Escolha uma opção.</div>
+    <div id="qEnd" hidden style="display:grid;gap:12px">
+      <p class="score" id="qScore"></p>
+      <p id="qMsg" style="margin:0"></p>
+      <div><button class="btn primary" id="again" type="button">Jogar de novo</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var ARCH = {
+    x86: {
+      name: "x86", nick: "O idioma dos avós", title: "x86: o idioma dos avós",
+      story: "É o idioma antigo da família Intel. Ainda é entendido, mas quase ninguém escreve livros novos nele. Só consegue guardar até 4 GB na cabeça (de memória RAM).",
+      facts: [["Bits", "32"], ["Tipo", "CISC"], ["uname -m", "i386 / i686"], ["Pacote RPM", "*.i686.rpm"], ["Pacote Debian", "*_i386.deb"]],
+      term: "$ uname -m\ni686\n$ getconf LONG_BIT\n32",
+      chips: ["32 bits", "até 4 GB de RAM", "i386 / i686", "legado"],
+      trap: "RHEL 9 e Ubuntu atuais não instalam mais em 32 bits. Mas x86_64 ainda roda programas x86 em modo de compatibilidade."
+    },
+    x86_64: {
+      name: "x86_64", nick: "O idioma oficial dos servidores", title: "x86_64 / AMD64: o idioma oficial",
+      story: "É o x86 crescido para 64 bits. Quem criou essa versão foi a AMD, e a Intel adotou depois. Por isso tem três nomes para a mesma coisa: x86_64, AMD64 e Intel 64. É o que a maioria dos servidores fala.",
+      facts: [["Bits", "64"], ["Tipo", "CISC"], ["uname -m", "x86_64"], ["Pacote RPM", "*.x86_64.rpm"], ["Pacote Debian", "*_amd64.deb"]],
+      term: "$ uname -m\nx86_64\n$ lscpu | head -3\nArchitecture:   x86_64\nCPU op-mode(s): 32-bit, 64-bit\nVendor ID:      GenuineIntel",
+      chips: ["x86_64 = AMD64 = Intel 64", "amd64 no Debian", "roda 32 bits", "Xeon / EPYC"],
+      trap: "Um pacote _amd64.deb roda num Intel Xeon. \"amd64\" é o nome da arquitetura, não da marca do processador."
+    },
+    aarch64: {
+      name: "AArch64", nick: "O idioma econômico", title: "AArch64 (ARM64): o idioma econômico",
+      story: "Fala com frases curtas e simples (RISC) e por isso gasta pouca energia. Começou em celulares e hoje está no Raspberry Pi e em servidores de nuvem como o AWS Graviton. Quem dita as regras do idioma é a empresa Arm, que licencia para os fabricantes.",
+      facts: [["Bits", "64"], ["Tipo", "RISC"], ["uname -m", "aarch64"], ["Pacote RPM", "*.aarch64.rpm"], ["Pacote Debian", "*_arm64.deb"]],
+      term: "$ uname -m\naarch64\n$ dpkg --print-architecture\narm64",
+      chips: ["aarch64 = arm64", "RISC", "baixo consumo", "Graviton / Raspberry Pi"],
+      trap: "O mesmo chip tem dois nomes: aarch64 (RPM e uname) e arm64 (Debian). Os dois são ARM de 64 bits."
+    },
+    riscv: {
+      name: "RISC-V", nick: "O idioma aberto", title: "RISC-V: o idioma aberto",
+      story: "É um idioma novo e livre: qualquer fabricante pode usar sem pedir licença nem pagar royalties. O V é o número 5 em romano, a quinta geração do projeto RISC de Berkeley. Ainda está crescendo, mais em embarcados e IoT.",
+      facts: [["Bits", "64 (e 32)"], ["Tipo", "RISC"], ["uname -m", "riscv64"], ["Pacote RPM", "*.riscv64.rpm"], ["Pacote Debian", "*_riscv64.deb"]],
+      term: "$ uname -m\nriscv64\n$ cat /proc/cpuinfo | grep isa\nisa : rv64imafdc",
+      chips: ["padrão aberto", "sem royalties", "RISC, versão 5", "riscv64"],
+      trap: "AArch64 também é RISC, mas é licenciado pela Arm. O padrão aberto, que qualquer um pode usar, é o RISC-V."
+    }
+  };
+  var ORDER = ["x86", "x86_64", "aarch64", "riscv"];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function cpuSVG() {
+    return '<svg class="cpu" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">' +
+      '<rect class="die" x="12" y="12" width="24" height="24" rx="3"/><rect x="18" y="18" width="12" height="12" rx="1.5"/>' +
+      '<path d="M18 5v7M24 5v7M30 5v7M18 36v7M24 36v7M30 36v7M5 18h7M5 24h7M5 30h7M36 18h7M36 24h7M36 30h7"/></svg>';
+  }
+
+  var cards = $("cards"), cardBtns = {}, first = true;
+  ORDER.forEach(function (k) {
+    var a = ARCH[k], b = document.createElement("button");
+    b.type = "button"; b.className = "chip-card"; b.setAttribute("role", "tab");
+    b.innerHTML = cpuSVG();
+    var n = document.createElement("span"); n.className = "nm"; n.textContent = a.name;
+    var s = document.createElement("span"); s.className = "nk"; s.textContent = a.nick;
+    b.appendChild(n); b.appendChild(s);
+    b.addEventListener("click", function () { show(k); });
+    cards.appendChild(b); cardBtns[k] = b;
+  });
+
+  function termHTML(t) {
+    return t.split("\n").map(function (line) {
+      var esc = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (/^\$ /.test(line)) return '<span class="p">$</span>' + esc.slice(1);
+      return '<span class="d">' + esc + '</span>';
+    }).join("\n");
+  }
+
+  function show(k) {
+    var a = ARCH[k];
+    ORDER.forEach(function (x) {
+      cardBtns[x].classList.toggle("sel", x === k);
+      cardBtns[x].setAttribute("aria-selected", x === k ? "true" : "false");
+    });
+    var cpu = cardBtns[k].querySelector(".cpu");
+    cpu.classList.remove("spin"); void cpu.getBoundingClientRect(); if (!first) cpu.classList.add("spin");
+    first = false;
+    $("pTitle").textContent = a.title;
+    $("pStory").textContent = a.story;
+    var dl = $("pFacts"); dl.textContent = "";
+    a.facts.forEach(function (f) {
+      var dt = document.createElement("dt"); dt.textContent = f[0];
+      var dd = document.createElement("dd"); dd.textContent = f[1];
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    $("pTerm").innerHTML = termHTML(a.term);
+    var ul = $("pChips"); ul.textContent = "";
+    a.chips.forEach(function (c) { var li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
+    $("pTrap").textContent = a.trap;
+  }
+
+  /* simulador */
+  var NAMES = { x86: "x86 (32 bits)", x86_64: "x86_64", aarch64: "AArch64", riscv: "RISC-V", noarch: "noarch" };
+  function verdict(from, to) {
+    if (from === "noarch") return { cls: "ok", badge: "✓", title: "Roda em qualquer lugar", text: "Pacotes noarch (RPM) ou all (Debian) são scripts ou dados, sem código de máquina. Quem executa é o interpretador (python3, bash), que já foi compilado para a CPU do servidor.", fix: [] };
+    if (from === to) return { cls: "ok", badge: "✓", title: "Roda nativo", text: "O programa e a CPU falam o mesmo idioma. É o caso ideal: velocidade total.", fix: [] };
+    if (from === "x86" && to === "x86_64") return { cls: "warn", badge: "~", title: "Roda em modo de compatibilidade", text: "A CPU x86_64 entende o idioma antigo de 32 bits. Só faltam as bibliotecas de 32 bits instaladas.", fix: ["RPM: instalar as libs .i686 (ex.: dnf install glibc.i686)", "Debian: dpkg --add-architecture i386 e instalar as libs :i386"] };
+    if (from === "x86_64" && to === "x86") return { cls: "no", badge: "✗", title: "Não roda", text: "Uma CPU de 32 bits não entende instruções de 64 bits. O contrário funciona, isso não.", fix: ["Baixar a versão i686 / i386 do programa", "Ou trocar por um servidor x86_64"] };
+    return { cls: "no", badge: "✗", title: "Não roda nativo: idiomas diferentes", text: "O programa foi compilado para " + NAMES[from] + " e a CPU é " + NAMES[to] + ". O erro típico é \"cannot execute binary file: Exec format error\".", fix: ["Baixar o pacote da arquitetura certa (" + pkgName(to) + ")", "Recompilar a partir do código-fonte no próprio servidor", "Emular com QEMU, que traduz as instruções (funciona, mas fica bem mais lento)"] };
+  }
+  function pkgName(a) { return { x86: "i686 / i386", x86_64: "x86_64 / amd64", aarch64: "aarch64 / arm64", riscv: "riscv64" }[a]; }
+  function runSim(anim) {
+    var v = verdict($("from").value, $("to").value), r = $("result");
+    r.className = "result " + v.cls + (anim ? " anim" : "");
+    $("rBadge").textContent = v.badge;
+    $("rTitle").textContent = v.title;
+    $("rText").textContent = v.text;
+    var ul = $("rFix"); ul.textContent = "";
+    ul.hidden = v.fix.length === 0;
+    v.fix.forEach(function (f) { var li = document.createElement("li"); li.textContent = f; ul.appendChild(li); });
+    if (anim) { void r.offsetWidth; }
+  }
+  $("from").addEventListener("change", function () { runSim(true); });
+  $("to").addEventListener("change", function () { runSim(true); });
+
+  /* jogo */
+  var CLUES = [
+    { c: "nginx-1.20.1-1.el9.aarch64.rpm", a: "aarch64", why: "O sufixo .aarch64 no RPM indica ARM de 64 bits." },
+    { c: "linux-image-6.8.0_amd64.deb", a: "x86_64", why: "amd64 é o nome Debian para x86_64, e roda em Intel ou AMD." },
+    { c: "$ uname -m  →  i686", a: "x86", why: "i686 (ou i386) é o x86 de 32 bits." },
+    { c: "Instância de nuvem AWS Graviton", a: "aarch64", why: "O Graviton é um processador ARM de 64 bits da AWS." },
+    { c: "Padrão aberto, sem royalties, qualquer fabricante pode usar", a: "riscv", why: "Essa é a marca registrada do RISC-V." },
+    { c: "Limitado a cerca de 4 GB de RAM", a: "x86", why: "Com 32 bits só dá para endereçar 2³² bytes, cerca de 4 GB." },
+    { c: "Raspberry Pi 5 com Ubuntu de 64 bits", a: "aarch64", why: "O Raspberry Pi usa CPU ARM, e em 64 bits isso é AArch64." },
+    { c: "Servidor com Intel Xeon ou AMD EPYC", a: "x86_64", why: "Xeon e EPYC são x86 de 64 bits." },
+    { c: "$ uname -m  →  riscv64", a: "riscv", why: "riscv64 é o RISC-V de 64 bits." },
+    { c: "Extensão de 64 bits criada pela AMD e adotada pela Intel", a: "x86_64", why: "Por isso o nome AMD64 é usado até em máquinas Intel." },
+    { c: "Conjunto de instruções RISC licenciado pela empresa Arm", a: "aarch64", why: "AArch64 é RISC, mas não é aberto: a Arm licencia." },
+    { c: "$ dpkg --print-architecture  →  arm64", a: "aarch64", why: "arm64 no Debian é o mesmo que aarch64." },
+    { c: "Roda programas de 32 bits e de 64 bits nativamente", a: "x86_64", why: "x86_64 mantém compatibilidade com o x86 de 32 bits." },
+    { c: "O \"V\" do nome é o número 5 em romano", a: "riscv", why: "RISC-V é a quinta geração do projeto RISC de Berkeley." },
+    { c: "glibc-2.34-100.el9.i686.rpm", a: "x86", why: ".i686 é o pacote de 32 bits, usado também para compatibilidade em x86_64." },
+    { c: "$ lscpu  →  CPU op-mode(s): 32-bit, 64-bit · Vendor: AuthenticAMD", a: "x86_64", why: "Modos 32 e 64 bits em CPU AMD/Intel indicam x86_64." }
+  ];
+  var game = null;
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function start() { game = { list: shuffle(CLUES).slice(0, 8), i: 0, score: 0 }; $("qEnd").hidden = true; $("qFeed").hidden = false; $("qOpts").hidden = false; $("qClue").hidden = false; ask(); }
+  function ask() {
+    var q = game.list[game.i];
+    $("qCount").textContent = "PISTA " + (game.i + 1) + " DE " + game.list.length + " · ACERTOS: " + game.score;
+    $("qBar").style.width = (game.i / game.list.length * 100) + "%";
+    $("qClue").textContent = q.c;
+    var f = $("qFeed"); f.className = "feedback"; f.textContent = "Escolha uma opção.";
+    var box = $("qOpts"); box.textContent = "";
+    ORDER.forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.textContent = ARCH[k].name; b.dataset.k = k;
+      b.addEventListener("click", function () { pick(k); });
+      box.appendChild(b);
+    });
+  }
+  function pick(k) {
+    var q = game.list[game.i], ok = k === q.a, f = $("qFeed");
+    Array.prototype.forEach.call($("qOpts").children, function (b) {
+      b.disabled = true;
+      if (b.dataset.k === q.a) b.classList.add("right");
+      else if (b.dataset.k === k) b.classList.add("wrong");
+    });
+    if (ok) { game.score++; f.className = "feedback ok"; f.textContent = "Acertou! " + q.why; }
+    else { f.className = "feedback no"; f.textContent = "É " + ARCH[q.a].name + ". " + q.why; }
+    $("qCount").textContent = "PISTA " + (game.i + 1) + " DE " + game.list.length + " · ACERTOS: " + game.score;
+    setTimeout(function () { game.i++; if (game.i >= game.list.length) finish(); else ask(); }, ok ? 1700 : 2800);
+  }
+  function finish() {
+    $("qBar").style.width = "100%";
+    $("qCount").textContent = "RESULTADO";
+    $("qClue").hidden = true; $("qOpts").hidden = true; $("qFeed").hidden = true;
+    $("qEnd").hidden = false;
+    $("qScore").textContent = game.score + " / " + game.list.length;
+    var p = game.score / game.list.length;
+    $("qMsg").textContent = p === 1 ? "Perfeito. Você fala todos os idiomas." : p >= .75 ? "Muito bom. Releia as pegadinhas e jogue de novo." : "Reveja as fichas e a tabela e tente de novo. As pistas mudam a cada rodada.";
+  }
+  $("again").addEventListener("click", start);
+
+  show("x86_64");
+  runSim(false);
+  start();
+})();
+</script>
+
+</body>
+</html>

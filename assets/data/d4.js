@@ -1,0 +1,76 @@
+/* Domínio 4.0 · Automation, Orchestration, and Scripting (17%) */
+XK.content[4] = {
+  cards: [
+    { f: "Ansible em uma frase", b: "Ferramenta de IaC sem agente: conecta por SSH e aplica playbooks em YAML aos hosts do inventário." },
+    { f: "Ansible: playbook, inventory, módulo, ad hoc, facts", b: "Playbook: arquivo YAML com tarefas. Inventory: lista de hosts. Módulo: a ação (dnf, copy, service). Ad hoc: um comando avulso (`ansible all -m ping`). Facts: dados coletados dos hosts." },
+    { f: "Puppet x Ansible", b: "Puppet usa manifests com classes e módulos, normalmente com um agente nos nós e certificados. Ansible é agentless." },
+    { f: "OpenTofu: provider x resource", b: "Provider é o plugin que fala com uma plataforma (uma nuvem). Resource é o objeto criado (uma VM, uma rede). O state guarda o que já existe." },
+    { f: "Kickstart e cloud-init", b: "Kickstart: instalação automática do RHEL e derivados. cloud-init: configura a instância no primeiro boot na nuvem." },
+    { f: "Kubernetes: Pod, Deployment, Service", b: "Pod: a menor unidade (um ou mais containers). Deployment: mantém N réplicas de Pods. Service: endereço estável para acessar os Pods." },
+    { f: "ConfigMap x Secret", b: "ConfigMap: configuração comum. Secret: dados sensíveis (senhas, tokens)." },
+    { f: "Compose: comandos", b: "`docker compose up -d` sobe tudo, `down` derruba, `logs` mostra os logs. O mesmo vale para `podman compose`." },
+    { f: "$?, $#, $@, $0, $1", b: "`$?` código de saída do último comando (0 = sucesso). `$#` número de argumentos. `$@` todos os argumentos. `$0` nome do script. `$1` primeiro argumento." },
+    { f: "$(cmd), ${var} e (subshell)", b: "`$(cmd)` substitui pelo resultado do comando (forma antiga: crases). `${var}` expande a variável. `( ... )` roda num subshell." },
+    { f: "Testes numéricos x de texto", b: "Números: `-eq -ne -lt -le -gt -ge`. Texto: `== != < >`. Texto vazio: `-z`; não vazio: `-n`." },
+    { f: "Testes de arquivo", b: "`-f` arquivo comum, `-d` diretório, `-e` existe, `-r -w -x` permissões. `!` nega o teste." },
+    { f: "for, while e until", b: "`for` percorre uma lista. `while` repete enquanto a condição é verdadeira. `until` repete até ela ficar verdadeira." },
+    { f: "Python: ambiente virtual", b: "`python3 -m venv venv` cria, `source venv/bin/activate` ativa, `pip install -r requirements.txt` instala dependências." },
+    { f: "git stash, rebase e merge --squash", b: "`stash` guarda alterações sem commit. `rebase` reaplica seus commits sobre outra base. `merge --squash` junta os commits de um branch num só." },
+    { f: "Boas práticas com IA", b: "Revise e teste tudo antes de usar, não cole segredos ou dados sensíveis em modelos públicos e siga a política da empresa." }
+  ],
+  lab: [
+    { t: "Seu primeiro script", d: "Escreva um script que recebe um diretório e conta os arquivos.",
+      cmd: "#!/bin/bash\n# conta.sh\nif [ $# -ne 1 ]; then\n  echo \"uso: $0 <diretorio>\" >&2\n  exit 1\nfi\nif [ ! -d \"$1\" ]; then\n  echo \"$1 não é diretório\" >&2\n  exit 2\nfi\ntotal=$(find \"$1\" -type f | wc -l)\necho \"${1}: ${total} arquivos\"",
+      check: "`./conta.sh /etc; echo $?` mostra a contagem e 0; com um caminho errado, o código é 2." },
+    { t: "Laços, case e regex", d: "Valide entradas e percorra listas.",
+      cmd: "for u in root bin nobody; do id \"$u\" >/dev/null && echo \"$u existe\"; done\n\nread -p 'Número: ' n\nif [[ $n =~ ^[0-9]+$ ]]; then echo ok; else echo inválido; fi\n\ncase \"$1\" in\n  start) echo iniciando ;;\n  stop)  echo parando ;;\n  *)     echo 'uso: start|stop' ;;\nesac",
+      check: "o script recusa `12a` e aceita `123`." },
+    { t: "Funções e variáveis", d: "Use `local`, `export` e `IFS`.",
+      cmd: "soma() {\n  local a=$1 b=$2\n  echo $(( a + b ))\n}\nsoma 2 3\n\nIFS=: read -r user _ uid _ <<< \"$(grep ^root /etc/passwd)\"\necho \"$user tem UID $uid\"",
+      check: "você entende por que `a` e `b` não existem fora da função." },
+    { t: "Python básico", d: "Crie um ambiente virtual e um script simples.",
+      cmd: "$ python3 -m venv venv && source venv/bin/activate\n$ pip install requests\n$ cat > disco.py <<'EOF'\nimport shutil\ntotal, usado, livre = shutil.disk_usage('/')\nprint(f'Livre: {livre // 2**30} GiB')\nEOF\n$ python3 disco.py",
+      check: "o script mostra o espaço livre e roda dentro do venv." },
+    { t: "Git do zero", d: "Pratique branch, stash, merge e tag.",
+      cmd: "$ git init estudo && cd estudo\n$ echo '*.log' > .gitignore; git add .; git commit -m 'inicio'\n$ git switch -c recurso\n$ echo a > a.txt; git add a.txt; git commit -m 'a'\n$ echo rascunho >> a.txt; git stash; git stash pop\n$ git switch main; git merge --squash recurso; git commit -m 'recurso'\n$ git tag v1.0; git log --oneline",
+      check: "o `git log` mostra um único commit do recurso na main." },
+    { t: "Ansible ad hoc", d: "Rode comandos em vários hosts sem playbook (pode usar localhost).",
+      cmd: "$ cat inventario.ini\n[web]\nlocalhost ansible_connection=local\n$ ansible -i inventario.ini web -m ping\n$ ansible -i inventario.ini web -m setup -a 'filter=ansible_distribution*'\n$ ansible -i inventario.ini web -b -m dnf -a 'name=htop state=present'",
+      check: "o `ping` responde `pong` e o `setup` mostra os facts da distro." }
+  ],
+  classify: {
+    title: "Bash: o operador de teste é numérico, de texto ou de arquivo?",
+    cats: ["Numérico", "Texto (string)", "Arquivo"],
+    items: [
+      { t: "-eq", c: 0 }, { t: "-gt", c: 0 }, { t: "-le", c: 0 }, { t: "-ne", c: 0 },
+      { t: "==", c: 1 }, { t: "!=", c: 1 }, { t: "-z", c: 1, why: "-z é verdadeiro quando o texto está vazio." }, { t: "-n", c: 1 }, { t: "=~", c: 1, why: "=~ compara o texto com uma expressão regular, dentro de [[ ]]." },
+      { t: "-f", c: 2 }, { t: "-d", c: 2 }, { t: "-x", c: 2 }
+    ]
+  },
+  questions: [
+    { ref: "4.1", q: "Qual característica descreve o Ansible?", o: ["Não precisa de agente nos nós: conecta por SSH e usa playbooks em YAML", "Precisa de um agente com certificado em cada nó", "Usa providers e resources em HCL", "Só funciona com containers"], e: "Puppet normalmente usa agente e certificados; providers e resources são do OpenTofu/Terraform." },
+    { ref: "4.1", q: "No Ansible, qual arquivo lista os hosts e os grupos que serão gerenciados?", o: ["Inventário (inventory)", "Playbook", "Collection", "Facts"], e: "O inventário pode ser um arquivo INI ou YAML, ou dinâmico." },
+    { ref: "4.1", q: "Qual comando é um exemplo de uso ad hoc do Ansible?", o: ["ansible web -m ping", "ansible-playbook site.yml", "ansible-galaxy install", "ansible-vault create"], e: "Ad hoc é uma tarefa avulsa na linha de comando, sem playbook." },
+    { ref: "4.1", q: "No OpenTofu, o que é um provider?", o: ["O plugin que permite gerenciar uma plataforma específica, como um provedor de nuvem", "Uma VM criada pelo código", "O arquivo de estado", "Um servidor de CI/CD"], e: "Resources são os objetos criados. O state registra o que existe." },
+    { ref: "4.1", q: "Qual tecnologia automatiza a instalação do RHEL/Rocky respondendo às perguntas do instalador?", o: ["Kickstart", "cloud-init", "Docker Compose", "GitOps"], e: "O arquivo Kickstart (`ks.cfg`) é passado no boot, por exemplo via PXE. O cloud-init configura instâncias de nuvem no primeiro boot." },
+    { ref: "4.1", q: "No Kubernetes, onde guardar uma senha de banco de dados que a aplicação vai usar?", o: ["Secret", "ConfigMap", "Deployment", "Service"], e: "ConfigMap é para configuração não sensível. Secret é para dados sensíveis." },
+    { ref: "4.1", q: "Qual é a menor unidade que o Kubernetes agenda num nó?", o: ["Pod", "Container", "Deployment", "Node"], e: "Um Pod tem um ou mais containers que compartilham rede e volumes." },
+    { ref: "4.1", q: "O que significa shift left testing em CI/CD?", o: ["Testar o mais cedo possível no ciclo de desenvolvimento", "Fazer os testes só em produção", "Mover os testes para o fim do pipeline", "Testar só a interface gráfica"], e: "Achar o erro cedo é mais barato. DevSecOps aplica a mesma ideia à segurança." },
+    { ref: "4.2", q: "Em Bash, o que contém a variável `$?`?", o: ["O código de saída do último comando", "O PID do shell", "O número de argumentos", "O PID do último processo em segundo plano"], e: "0 é sucesso. `$$` é o PID do shell, `$#` o número de argumentos e `$!` o PID do último processo em segundo plano." },
+    { ref: "4.2", q: "Qual teste é verdadeiro quando a variável `n` é numericamente maior ou igual a 10?", o: ["[ \"$n\" -ge 10 ]", "[ \"$n\" >= 10 ]", "[ \"$n\" -gt 10 ]", "[ \"$n\" == 10 ]"], e: "`-ge` = greater or equal. Dentro de `[ ]`, o `>` é redirecionamento; `==` compara texto." },
+    { ref: "4.2", q: "Como guardar a data atual na variável `hoje` dentro de um script?", o: ["hoje=$(date +%F)", "hoje=date +%F", "hoje=${date +%F}", "set hoje date"], e: "`$(comando)` é a substituição de comando. A forma antiga usa crases." },
+    { ref: "4.2", q: "Qual teste verifica se a variável `email` combina com uma expressão regular?", o: ["[[ $email =~ ^[^@]+@[^@]+$ ]]", "[ $email -eq ^.+@.+$ ]", "[ -z $email ]", "test $email -re '.+@.+'"], e: "O operador `=~` só funciona dentro de `[[ ]]`." },
+    { ref: "4.2", q: "Qual laço repete os comandos até que a condição se torne verdadeira?", o: ["until", "while", "for", "case"], e: "`while` repete enquanto a condição é verdadeira; `until` faz o oposto." },
+    { ref: "4.2", q: "Dentro de uma função Bash, qual palavra cria uma variável que não vaza para o resto do script?", o: ["local", "export", "set", "alias"], e: "`export` faz o oposto: passa a variável para os processos filhos." },
+    { ref: "4.2", q: "O que faz a primeira linha `#!/bin/bash` de um script?", o: ["Indica o interpretador que deve executar o script", "Comenta a linha e não tem efeito", "Dá permissão de execução", "Carrega o .bashrc"], e: "É o shebang (interpreter directive). A permissão de execução vem do `chmod +x`." },
+    { ref: "4.3", q: "Qual comando cria um ambiente virtual Python na pasta `venv`?", o: ["python3 -m venv venv", "pip install venv", "source venv/bin/activate", "python3 -m pip venv"], e: "Depois ative com `source venv/bin/activate` e instale dependências com pip." },
+    { ref: "4.3", q: "Pelo PEP 8, como deve ser a indentação em Python?", o: ["4 espaços por nível", "1 tab por nível", "2 espaços por nível", "Tanto faz, desde que seja consistente"], e: "Em Python a indentação define blocos, e o PEP 8 recomenda 4 espaços." },
+    { ref: "4.3", q: "Qual tipo de dado Python guarda pares chave-valor, como `{\"host\": \"web1\", \"porta\": 22}`?", o: ["Dicionário (dict)", "Lista (list)", "String (str)", "Booleano (bool)"], e: "Listas usam colchetes e guardam itens em ordem; dicionários usam chaves e mapeiam chave para valor." },
+    { ref: "4.4", q: "Você tem alterações sem commit e precisa trocar de branch sem perdê-las. Qual comando usar?", o: ["git stash", "git reset --hard", "git fetch", "git tag"], e: "`git stash pop` traz as alterações de volta. `reset --hard` as descarta." },
+    { ref: "4.4", q: "Qual é a diferença entre `git fetch` e `git pull`?", o: ["fetch só baixa as mudanças remotas; pull baixa e integra no branch atual", "fetch envia commits; pull recebe", "São sinônimos", "pull só funciona com tags"], e: "`git pull` é `fetch` seguido de `merge` (ou `rebase`)." },
+    { ref: "4.4", q: "Como juntar todos os commits de um branch num único commit ao integrar na main?", o: ["git merge --squash recurso e depois git commit", "git rebase --tag recurso", "git stash recurso", "git reset recurso"], e: "O `--squash` prepara as mudanças como um só conjunto, que você confirma com um commit." },
+    { ref: "4.4", q: "Para que serve o arquivo `.gitignore`?", o: ["Listar arquivos que o Git não deve rastrear, como logs e senhas locais", "Guardar a configuração do usuário do Git", "Bloquear pushes para a main", "Listar os colaboradores do projeto"], e: "A configuração do usuário fica no `git config`; bloqueio de branch é regra do servidor." },
+    { ref: "4.5", q: "Uma IA gerou um script que apaga arquivos antigos de backup. Qual é a prática correta?", o: ["Revisar o código e testar num ambiente seguro antes de usar em produção", "Rodar direto em produção, pois IAs não erram", "Pedir para a IA rodar o script por você", "Copiar sem ler, desde que não dê erro de sintaxe"], e: "Saídas de IA podem conter erros sutis. Revise, teste e verifique sempre." },
+    { ref: "4.5", q: "Por que não colar o conteúdo de `/etc/shadow` ou chaves privadas num serviço público de IA?", o: ["Os dados podem ser guardados ou usados no treino do modelo, vazando informação sensível", "A IA não entende arquivos de sistema", "Isso viola o PEP 8", "O arquivo é grande demais"], e: "Governança de dados: siga a política da empresa e prefira modelos locais ou privados para dados sensíveis." }
+  ]
+};

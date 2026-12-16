@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Casa do Linux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: planta baixa da "casa" (a raiz /) com um cômodo por diretório; à direita (ou abaixo, no celular) o painel do cômodo escolhido; um jogo usa a própria planta para responder */
+:root {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #55627a;
+  --line: #d3dae6;
+  --wall: #14213d;
+  --floor: #f7f9fc;
+  --accent: #e8962e;
+  --accent-soft: #fbe6c8;
+  --done: #2a9d8f;
+  --done-soft: #d4efeb;
+  --bad: #c8553d;
+  --bad-soft: #f7dcd5;
+  --term-bg: #14213d;
+  --term-fg: #dfe7f3;
+  --term-dim: #8fa0bd;
+  --term-ok: #5fd3b0;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+    --wall: #c9d4e6; --floor: #141e31;
+    --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a; --bad: #e88a73; --bad-soft: #43261f;
+    --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+  --wall: #c9d4e6; --floor: #141e31;
+  --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a; --bad: #e88a73; --bad-soft: #43261f;
+  --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 24px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 6vw, 52px); line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
+.lead { margin: 0; max-width: 64ch; color: var(--muted); font-size: 18px; }
+.lead strong { color: var(--ink); }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 15px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1407; }
+.btn svg { width: 18px; height: 18px; }
+:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; color: var(--muted); margin-left: auto; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--wall); background: var(--floor); }
+.sw.virtual { border-style: dashed; }
+.sw.link { border-color: var(--muted); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+
+/* casa */
+.house { display: grid; gap: 0; }
+.roof {
+  border: none; background: none; padding: 0; display: block; width: 100%; position: relative; height: 74px;
+}
+.roof svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.roof .roof-shape { fill: var(--surface); stroke: var(--wall); stroke-width: 3; transition: fill .25s; }
+.roof:hover .roof-shape, .roof.sel .roof-shape { fill: var(--accent-soft); }
+.roof .roof-lbl { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); font-family: var(--mono); font-weight: 600; font-size: 15px; white-space: nowrap; }
+.plan {
+  border: 4px solid var(--wall); border-top-width: 3px; background: var(--wall); display: grid; gap: 3px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "boot boot etc home"
+    "bin sbin etc home"
+    "usr usr lib dev"
+    "var var proc tmp";
+}
+.room {
+  border: none; background: var(--floor); text-align: left; padding: 12px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  position: relative; transition: background .25s, transform .15s;
+}
+.room:hover { background: var(--accent-soft); }
+.room.sel { background: var(--accent-soft); box-shadow: inset 0 0 0 3px var(--accent); }
+.room.virtual { background-image: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--muted) 14%, transparent) 9px 10px); }
+.room.virtual.sel, .room.virtual:hover { background-color: var(--accent-soft); }
+.room .path { font-family: var(--mono); font-weight: 600; font-size: 18px; }
+.room .nick { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.room .tag { position: absolute; top: 8px; right: 8px; font-family: var(--mono); font-size: 10px; color: var(--muted); border: 1px dashed var(--muted); border-radius: 5px; padding: 0 5px; }
+.room.right { background: var(--done-soft) !important; box-shadow: inset 0 0 0 3px var(--done); animation: bump .45s ease; }
+.room.wrong { background: var(--bad-soft) !important; box-shadow: inset 0 0 0 3px var(--bad); animation: shake .4s ease; }
+@keyframes bump { 50% { transform: scale(1.04); } }
+@keyframes shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.ground { height: 8px; background: var(--wall); border-radius: 0 0 4px 4px; margin: 0 -10px; }
+
+.annex { margin-top: 18px; }
+.annex h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.annex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.annex .room { min-height: 0; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.annex .room .path { font-size: 15px; }
+
+/* painel */
+.panel { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 14px; min-width: 0; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.panel-head { display: flex; gap: 14px; align-items: center; }
+.big-path { font-family: var(--mono); font-weight: 600; font-size: 26px; background: var(--accent-soft); color: var(--ink); border-radius: 14px; padding: 10px 14px; flex: none; }
+.big-path.pop { animation: pop .45s ease; }
+@keyframes pop { 0% { transform: scale(.8); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.panel h2 { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.15; margin: 0; text-wrap: balance; }
+.panel p { margin: 0; }
+.panel h4 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.story { font-size: 17px; }
+.term { background: var(--term-bg); border-radius: 12px; overflow: hidden; }
+.term-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--term-dim); opacity: .6; }
+.term pre { margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--term-fg); white-space: pre-wrap; word-break: break-word; }
+.term .p { color: var(--term-ok); }
+.term .d { color: var(--term-dim); }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; }
+.trap { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 15px; }
+.trap strong { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+
+/* jogo */
+.game { display: grid; gap: 14px; }
+.game[hidden] { display: none; }
+.q-count { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.q-text { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; }
+.q-hint { color: var(--muted); font-size: 15px; }
+.bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--done); width: 0; transition: width .4s; }
+.feedback { border-radius: 10px; padding: 10px 14px; font-size: 15px; min-height: 46px; }
+.feedback.ok { background: var(--done-soft); }
+.feedback.no { background: var(--bad-soft); }
+.score { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; margin: 0; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .panel { position: static; }
+  .legend { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .plan {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "boot boot" "etc home" "bin sbin" "usr usr" "lib dev" "var var" "proc tmp";
+  }
+  .room { min-height: 78px; padding: 10px; }
+  .room .path { font-size: 16px; }
+  .big-path { font-size: 21px; }
+  .panel { padding: 18px; }
+  .q-text { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<style>body{margin:0}[hidden]{display:none!important}.wrap>*{min-width:0}.back{display:inline-block;font-family:var(--mono);font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:-12px}.back:hover{color:var(--ink)}</style>
+<style id="palette">
+/* Paleta Monocromático: preto, branco e cinzas; verde só para acertos; azul elétrico no terminal */
+:root { --bg: #ffffff; --surface: #ffffff; --ink: #0a0a0a; --muted: #666666; --line: #e3e3e3;
+  --accent: #0a0a0a; --accent-soft: #f0f0f0; --on-accent: #ffffff;
+  --done: #15803d; --done-soft: #dcfce7; --bad: #0a0a0a; --bad-soft: #f0f0f0;
+  --warn: #0057ff; --warn-soft: #e5eeff; --wall: #0a0a0a; --floor: #ffffff;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; }
+.btn.primary, .badge { color: var(--on-accent) !important; }
+</style>
+<link rel="icon" href="../assets/tux.svg">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="../index.html">← CompTIA Linux+ XK0-006 V8</a>
+  <header>
+    <p class="eyebrow">CompTIA Linux+ · objetivo 1.1 · FHS</p>
+    <h1>A casa do Linux</h1>
+    <p class="lead">O <strong>/</strong> é a casa inteira e cada diretório é um <strong>cômodo</strong> com uma função. Clique num cômodo para ver o que se guarda lá, ou jogue <strong>Onde guardar?</strong> para testar.</p>
+  </header>
+
+  <div class="controls">
+    <button class="btn primary" id="gameBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg><span id="gameLbl">Jogar: Onde guardar?</span>
+    </button>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw"></i>cômodo real (no disco)</span>
+      <span><i class="sw virtual"></i>virtual (só na memória)</span>
+      <span><i class="sw link"></i>atalho para /usr hoje</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="house">
+        <button class="roof" id="roof" type="button" aria-label="/ (raiz): a casa inteira">
+          <svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><polygon class="roof-shape" points="6,72 200,4 394,72"/></svg>
+          <span class="roof-lbl">/ raiz</span>
+        </button>
+        <div class="plan" id="plan"></div>
+        <div class="ground"></div>
+      </div>
+      <div class="annex">
+        <h3>Anexos (também podem cair na prova)</h3>
+        <div class="annex-grid" id="annex"></div>
+      </div>
+    </div>
+
+    <aside class="panel" aria-live="polite">
+      <div id="explore">
+        <div style="display:grid;gap:14px">
+          <div class="panel-head">
+            <span class="big-path" id="pPath">/</span>
+            <h2 id="pTitle"></h2>
+          </div>
+          <p class="story" id="pStory"></p>
+          <div>
+            <h4>No Linux</h4>
+            <p id="pTech"></p>
+          </div>
+          <div class="term"><div class="term-bar"><i></i><i></i><i></i></div><pre id="pTerm"></pre></div>
+          <div>
+            <h4>Para a prova</h4>
+            <ul class="chips" id="pChips"></ul>
+          </div>
+          <div class="trap"><strong>Pegadinha</strong><span id="pTrap"></span></div>
+        </div>
+      </div>
+
+      <div class="game" id="game" hidden>
+        <div class="q-count" id="qCount"></div>
+        <div class="bar"><span id="qBar"></span></div>
+        <p class="q-text" id="qText"></p>
+        <p class="q-hint">Clique no cômodo certo da planta.</p>
+        <div class="feedback" id="qFeed">Escolha um cômodo.</div>
+        <div id="qEnd" hidden style="display:grid;gap:12px">
+          <p class="score" id="qScore"></p>
+          <p id="qMsg"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn primary" id="again" type="button">Jogar de novo</button>
+            <button class="btn" id="leave" type="button">Voltar a explorar</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  var ROOMS = {
+    "/": {
+      title: "A casa inteira (raiz)", nick: "",
+      story: "O terreno onde a casa está. Todo cômodo fica dentro dela, então todo caminho absoluto começa com /.",
+      tech: "É o topo da árvore de diretórios. Discos e partições são \"pendurados\" em diretórios dentro dela com mount.",
+      term: "$ ls /\nbin boot dev etc home lib media mnt opt proc root run sbin srv sys tmp usr var",
+      chips: ["caminho absoluto: /etc/hosts", "relativo: ../hosts", "FHS = padrão de pastas"],
+      trap: "Não confunda / (a raiz) com /root (o home do usuário root)."
+    },
+    "/bin": {
+      area: "bin", nick: "Caixa de ferramentas", title: "A caixa de ferramentas de todo mundo", link: true,
+      story: "As ferramentas que qualquer morador usa todo dia, como tesoura e chave de fenda.",
+      tech: "Comandos essenciais para todos os usuários, que precisam existir até no modo de recuperação.",
+      term: "$ ls /bin | head -7\nbash cat cp ls mkdir mv rm\n$ ls -ld /bin\nlrwxrwxrwx. 1 root root 7 /bin -> usr/bin",
+      chips: ["ls", "cp", "cat", "bash"],
+      trap: "Nas distros atuais, /bin é só um atalho para /usr/bin (usrmerge). A prova ainda cobra a função original."
+    },
+    "/sbin": {
+      area: "sbin", nick: "Ferramentas do zelador", title: "As ferramentas do zelador", link: true,
+      story: "Só quem cuida da casa mexe nelas: quadro de luz, registro de água, ferramentas pesadas.",
+      tech: "Comandos de administração do sistema, usados em geral pelo root ou com sudo.",
+      term: "$ ls /sbin | head -6\nfdisk ip mkfs reboot shutdown useradd\n$ ls -ld /sbin\nlrwxrwxrwx. 1 root root 8 /sbin -> usr/sbin",
+      chips: ["fdisk", "mkfs", "useradd", "reboot"],
+      trap: "s = system (de administração), não \"super\" nem \"seguro\". Hoje também é atalho para /usr/sbin."
+    },
+    "/boot": {
+      area: "boot", nick: "Garagem com o motor de arranque", title: "A garagem com o motor de arranque",
+      story: "Tudo o que é preciso para dar a partida na casa fica aqui, separado do resto.",
+      tech: "Arquivos de inicialização: o kernel (vmlinuz), o initramfs e o GRUB. Muitas vezes é uma partição separada.",
+      term: "$ ls /boot\nconfig-5.14.0-427.el9.x86_64\nefi/  grub2/  loader/\ninitramfs-5.14.0-427.el9.x86_64.img\nvmlinuz-5.14.0-427.el9.x86_64",
+      chips: ["vmlinuz-*", "initramfs-*.img", "/boot/grub2/grub.cfg", "/boot/efi (ESP)"],
+      trap: "/boot cheio impede instalar kernel novo. Remova kernels antigos para liberar espaço."
+    },
+    "/dev": {
+      area: "dev", nick: "Painel de tomadas", title: "O painel de tomadas", virtual: true,
+      story: "Cada aparelho da casa tem a sua tomada aqui. Ligar no aparelho é falar com a tomada dele.",
+      tech: "Arquivos de dispositivo criados pelo udev a cada boot. b = bloco (discos), c = caractere (terminais).",
+      term: "$ ls -l /dev/sda /dev/tty1 /dev/null\nbrw-rw----. 1 root disk 8, 0 /dev/sda\ncrw--w----. 1 root tty  4, 1 /dev/tty1\ncrw-rw-rw-. 1 root root 1, 3 /dev/null",
+      chips: ["/dev/sda", "/dev/nvme0n1", "/dev/null", "/dev/urandom"],
+      trap: "/dev/null é o \"buraco negro\": o que vai para ele some. Por isso 2>/dev/null esconde erros."
+    },
+    "/etc": {
+      area: "etc", nick: "Caderno de regras", title: "O caderno de regras da casa",
+      story: "Tudo o que diz como a casa funciona está escrito aqui: quem mora, quais portas abrem, o que ligar ao acordar.",
+      tech: "Arquivos de configuração do sistema, em texto puro. Não deve ter programas.",
+      term: "$ ls /etc | head -9\nfstab  group  hosts  passwd  resolv.conf\nshadow  ssh/  sudoers  systemd/",
+      chips: ["/etc/fstab", "/etc/passwd", "/etc/hosts", "/etc/ssh/sshd_config"],
+      trap: "Configuração do sistema fica em /etc. A configuração de cada usuário fica no home dele, como ~/.bashrc."
+    },
+    "/home": {
+      area: "home", nick: "Quartos dos moradores", title: "Os quartos dos moradores",
+      story: "Cada morador tem o seu quarto, com as suas coisas e as suas preferências.",
+      tech: "Um diretório por usuário, com os arquivos pessoais e as configurações dele em arquivos ocultos (que começam com ponto).",
+      term: "$ ls -a /home/maria\n.  ..  .bash_profile  .bashrc  Documentos",
+      chips: ["~ = seu home", "/etc/skel (modelo)", ".bashrc"],
+      trap: "O home do root não fica aqui: fica em /root, para funcionar mesmo se /home não montar."
+    },
+    "/lib": {
+      area: "lib", nick: "Despensa de peças", title: "A despensa de peças compartilhadas", link: true,
+      story: "Peças que vários aparelhos usam ao mesmo tempo, guardadas num lugar só para não repetir.",
+      tech: "Bibliotecas compartilhadas (.so) usadas pelos programas de /bin e /sbin, e os módulos do kernel em /lib/modules.",
+      term: "$ ls /lib/modules\n5.14.0-427.el9.x86_64\n$ ls /lib64 | head -3\nld-linux-x86-64.so.2  libc.so.6  libm.so.6",
+      chips: ["/lib/modules/$(uname -r)", "arquivos .so", "/lib64", "ldd"],
+      trap: "Os módulos do kernel (.ko) ficam em /lib/modules/<versão>. Isso volta no objetivo 1.2."
+    },
+    "/proc": {
+      area: "proc", nick: "Painel ao vivo", title: "O painel de instrumentos ao vivo", virtual: true,
+      story: "Mostra como a casa está agora: temperatura, consumo, quem está acordado. Não ocupa espaço no disco.",
+      tech: "Filesystem virtual que o kernel gera na memória: um diretório por processo (PID) e informações do sistema.",
+      term: "$ ls /proc | head -6\n1  2  1234  cmdline  cpuinfo  meminfo\n$ head -1 /proc/meminfo\nMemTotal:  8008200 kB",
+      chips: ["/proc/cpuinfo", "/proc/meminfo", "/proc/<PID>", "/proc/sys (sysctl)"],
+      trap: "No ls os arquivos aparecem com tamanho 0, mas o cat mostra conteúdo: ele é gerado na hora."
+    },
+    "/tmp": {
+      area: "tmp", nick: "Mesa de rascunho", title: "A mesa de rascunho",
+      story: "Qualquer um pode usar, mas tudo pode ir para o lixo. E ninguém mexe no rascunho dos outros.",
+      tech: "Arquivos temporários. Costuma ser limpo no boot e às vezes é tmpfs (fica na RAM). Permissão 1777, com sticky bit.",
+      term: "$ ls -ld /tmp\ndrwxrwxrwt. 15 root root 4096 /tmp",
+      chips: ["sticky bit (t)", "1777", "tmpfs", "noexec"],
+      trap: "O t no fim de drwxrwxrwt é o sticky bit: cada um só apaga os próprios arquivos."
+    },
+    "/usr": {
+      area: "usr", nick: "A grande estante", title: "A grande estante de programas",
+      story: "Os móveis e livros que vieram com a casa ou foram comprados depois. São de todos e quase nunca mudam.",
+      tech: "Programas e dados instalados pelo gerenciador de pacotes. Pode ser só leitura. /usr/local é para o que você instala na mão.",
+      term: "$ ls /usr\nbin  include  lib  lib64  libexec  local  sbin  share  src",
+      chips: ["/usr/bin", "/usr/share/doc", "/usr/local", "/usr/lib"],
+      trap: "usr vem de Unix System Resources, não de \"user\". Arquivos dos usuários ficam em /home."
+    },
+    "/var": {
+      area: "var", nick: "Arquivo que só cresce", title: "O arquivo que não para de crescer",
+      story: "Correspondência, diários e caixas guardadas: muda o tempo todo e só aumenta.",
+      tech: "Dados variáveis: logs, filas de e-mail e impressão, cache e dados de serviços (como bancos de dados).",
+      term: "$ ls /var\ncache  lib  log  spool  tmp  www\n$ ls /var/log | head -4\nboot.log  journal/  messages  secure",
+      chips: ["/var/log", "/var/lib (ex.: mysql)", "/var/spool", "/var/www"],
+      trap: "Disco cheio de repente? Quase sempre é /var/log. Por isso /var costuma ser uma partição separada."
+    }
+  };
+  var ANNEX = {
+    "/root": { nick: "Quarto do dono", title: "O quarto do dono da casa", story: "Separado dos outros quartos, para o dono entrar mesmo se o corredor (/home) estiver fechado.", tech: "O diretório home do usuário root.", term: "$ sudo ls -a /root\n.  ..  .bash_history  .bashrc", chips: ["~root", "≠ /"], trap: "/root é o home do root, e / é a raiz. São coisas diferentes." },
+    "/opt": { nick: "Anexo de terceiros", title: "O anexo para móveis de outra marca", story: "Coisas que chegam montadas e completas de fora e ficam cada uma no seu canto.", tech: "Software opcional de terceiros, cada um no seu diretório (por exemplo, /opt/google/chrome).", term: "$ ls /opt\ngoogle  vmware", chips: ["/opt/<fornecedor>"], trap: "Software instalado pelo gerenciador de pacotes da distro vai para /usr, não para /opt." },
+    "/mnt": { nick: "Porta lateral", title: "A porta lateral para conexões manuais", story: "Onde você conecta algo de vez em quando, na mão.", tech: "Ponto de montagem temporário feito pelo administrador.", term: "# mount /dev/sdb1 /mnt\n# umount /mnt", chips: ["mount", "umount"], trap: "/mnt é para montagens manuais. Removíveis automáticos vão para /media." },
+    "/media": { nick: "Entrada de visitas", title: "A entrada automática de visitas", story: "Pendrive e DVD chegam e entram sozinhos por aqui.", tech: "Onde mídias removíveis são montadas automaticamente.", term: "$ ls /media/maria\nPENDRIVE", chips: ["/media/<usuário>/<rótulo>"], trap: "Automático = /media. Manual = /mnt." },
+    "/srv": { nick: "Balcão de atendimento", title: "O balcão de atendimento", story: "O que a casa serve para quem vem de fora.", tech: "Dados servidos pelo sistema, como os de um site ou de FTP.", term: "$ ls /srv\nftp  www", chips: ["/srv/www", "/srv/ftp"], trap: "Muitas distros ainda usam /var/www para sites. Os dois caminhos aparecem." },
+    "/run": { nick: "Quadro de avisos", title: "O quadro de avisos do dia", story: "Recados do dia que são apagados toda vez que a casa reinicia.", tech: "Dados de execução desde o boot (arquivos de PID, sockets). É tmpfs, na RAM.", term: "$ ls /run | head -4\nlock  sshd.pid  systemd  user", chips: ["tmpfs", "*.pid", "sockets"], trap: "Tudo em /run some no reboot. Não guarde nada importante aí." },
+    "/sys": { nick: "Painel elétrico", title: "O painel elétrico virtual", virtual: true, story: "Mostra e ajusta os circuitos da casa sem abrir a parede.", tech: "sysfs: filesystem virtual com informações de dispositivos, drivers e kernel.", term: "$ ls /sys\nblock  bus  class  devices  firmware  module", chips: ["sysfs", "/sys/firmware/efi"], trap: "Se /sys/firmware/efi existe, o sistema iniciou por UEFI (lembra do boot?)." }
+  };
+
+  var QUESTIONS = [
+    { q: "O arquivo de configuração do SSH (sshd_config)", a: "/etc", why: "Configuração do sistema mora no caderno de regras: /etc/ssh/sshd_config." },
+    { q: "O log de tentativas de login", a: "/var", why: "Logs crescem sem parar, então vão para /var/log (secure ou auth.log)." },
+    { q: "O kernel vmlinuz", a: "/boot", why: "Tudo o que dá a partida fica na garagem: /boot." },
+    { q: "Informações da CPU, geradas ao vivo pelo kernel", a: "/proc", why: "/proc/cpuinfo é gerado na memória, no painel ao vivo." },
+    { q: "O primeiro disco SATA (sda)", a: "/dev", why: "Cada aparelho tem a sua tomada em /dev: /dev/sda." },
+    { q: "As fotos e documentos da usuária maria", a: "/home", why: "Arquivos pessoais ficam no quarto dela: /home/maria." },
+    { q: "Um arquivo que pode sumir no próximo reboot", a: "/tmp", why: "A mesa de rascunho, /tmp, é limpa com frequência." },
+    { q: "O comando ls, que todo usuário usa", a: "/bin", why: "Comandos básicos para todos ficam em /bin (hoje um atalho para /usr/bin)." },
+    { q: "O comando fdisk, de administração de discos", a: "/sbin", why: "Ferramentas de administração ficam com o zelador: /sbin." },
+    { q: "Os módulos do kernel (.ko)", a: "/lib", why: "Ficam na despensa: /lib/modules/<versão>." },
+    { q: "A documentação dos pacotes instalados", a: "/usr", why: "Fica na grande estante: /usr/share/doc." },
+    { q: "Os arquivos de dados do banco MySQL", a: "/var", why: "Dados de serviços que mudam o tempo todo: /var/lib/mysql." },
+    { q: "A lista de contas de usuário (passwd)", a: "/etc", why: "Quem mora na casa está no caderno de regras: /etc/passwd." },
+    { q: "O estado do processo com PID 1234", a: "/proc", why: "Cada processo tem uma pasta ao vivo: /proc/1234." },
+    { q: "As bibliotecas compartilhadas (.so) usadas pelo ls", a: "/lib", why: "Peças compartilhadas ficam na despensa: /lib (ou /lib64)." },
+    { q: "O GRUB e o initramfs", a: "/boot", why: "Partida da casa: /boot/grub2 e /boot/initramfs-*.img." },
+    { q: "Um programa que você compilou na mão", a: "/usr", why: "Vai para /usr/local, a prateleira própria da grande estante." },
+    { q: "O dispositivo que descarta tudo o que recebe (null)", a: "/dev", why: "/dev/null é uma tomada especial, o buraco negro." }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var plan = $("plan"), annex = $("annex"), roof = $("roof");
+  var buttons = {};
+  var mode = "explore", selected = "/", first = true;
+  var game = null;
+
+  function makeRoom(path, r, isAnnex) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "room" + (r.virtual ? " virtual" : "");
+    if (!isAnnex) b.style.gridArea = r.area;
+    b.setAttribute("aria-label", path + ": " + r.nick);
+    var p = document.createElement("span"); p.className = "path"; p.textContent = path;
+    var n = document.createElement("span"); n.className = "nick"; n.textContent = r.nick;
+    b.appendChild(p); b.appendChild(n);
+    if (r.link) { var t = document.createElement("span"); t.className = "tag"; t.textContent = "→ /usr"; b.appendChild(t); }
+    if (r.virtual && !isAnnex) { var v = document.createElement("span"); v.className = "tag"; v.textContent = "virtual"; b.appendChild(v); }
+    b.addEventListener("click", function () { onRoom(path); });
+    buttons[path] = b;
+    return b;
+  }
+
+  Object.keys(ROOMS).forEach(function (p) { if (p !== "/") plan.appendChild(makeRoom(p, ROOMS[p], false)); });
+  Object.keys(ANNEX).forEach(function (p) { annex.appendChild(makeRoom(p, ANNEX[p], true)); });
+  roof.addEventListener("click", function () { onRoom("/"); });
+
+  function info(path) { return ROOMS[path] || ANNEX[path]; }
+
+  function termHTML(t) {
+    return t.split("\n").map(function (line) {
+      var esc = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (/^[$#] /.test(line)) return '<span class="p">' + esc.slice(0, 1) + '</span>' + esc.slice(1);
+      return '<span class="d">' + esc + '</span>';
+    }).join("\n");
+  }
+
+  function show(path) {
+    selected = path;
+    var r = info(path);
+    Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle("sel", k === path); });
+    roof.classList.toggle("sel", path === "/");
+    var bp = $("pPath");
+    bp.textContent = path;
+    bp.classList.remove("pop"); void bp.offsetWidth; if (!first) bp.classList.add("pop");
+    first = false;
+    $("pTitle").textContent = r.title;
+    $("pStory").textContent = r.story;
+    $("pTech").textContent = r.tech;
+    $("pTerm").innerHTML = termHTML(r.term);
+    $("pTrap").textContent = r.trap;
+    var ul = $("pChips"); ul.textContent = "";
+    r.chips.forEach(function (c) { var li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
+  }
+
+  function onRoom(path) {
+    if (mode === "explore") { show(path); return; }
+    answer(path);
+  }
+
+  /* jogo */
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function clearMarks() { Object.keys(buttons).forEach(function (k) { buttons[k].classList.remove("right", "wrong", "sel"); }); roof.classList.remove("sel"); }
+
+  function startGame() {
+    mode = "game";
+    game = { list: shuffle(QUESTIONS).slice(0, 8), i: 0, score: 0, locked: false };
+    $("explore").hidden = true; $("game").hidden = false; $("qEnd").hidden = true;
+    $("gameLbl").textContent = "Sair do jogo";
+    clearMarks();
+    ask();
+  }
+  function endGame() {
+    mode = "explore"; game = null;
+    $("explore").hidden = false; $("game").hidden = true;
+    $("gameLbl").textContent = "Jogar: Onde guardar?";
+    clearMarks();
+    show(selected);
+  }
+  function ask() {
+    var q = game.list[game.i];
+    $("qCount").textContent = "PERGUNTA " + (game.i + 1) + " DE " + game.list.length + " · ACERTOS: " + game.score;
+    $("qBar").style.width = (game.i / game.list.length * 100) + "%";
+    $("qText").textContent = "Onde fica: " + q.q + "?";
+    var f = $("qFeed"); f.className = "feedback"; f.textContent = "Escolha um cômodo na planta.";
+    f.hidden = false;
+    game.locked = false;
+  }
+  function answer(path) {
+    if (!game || game.locked) return;
+    game.locked = true;
+    var q = game.list[game.i], ok = path === q.a, f = $("qFeed");
+    clearMarks();
+    if (ok) { game.score++; buttons[path] && buttons[path].classList.add("right"); f.className = "feedback ok"; f.textContent = "Acertou! " + q.why; }
+    else {
+      if (buttons[path]) buttons[path].classList.add("wrong");
+      if (path === "/") roof.classList.add("sel");
+      buttons[q.a].classList.add("right");
+      f.className = "feedback no"; f.textContent = "Não é " + path + ". O certo é " + q.a + ". " + q.why;
+    }
+    $("qCount").textContent = "PERGUNTA " + (game.i + 1) + " DE " + game.list.length + " · ACERTOS: " + game.score;
+    setTimeout(function () {
+      if (!game) return;
+      game.i++;
+      clearMarks();
+      if (game.i >= game.list.length) finish(); else ask();
+    }, ok ? 1600 : 2800);
+  }
+  function finish() {
+    $("qBar").style.width = "100%";
+    $("qText").textContent = "Fim de jogo!";
+    $("qFeed").hidden = true;
+    $("qEnd").hidden = false;
+    $("qScore").textContent = game.score + " / " + game.list.length;
+    var pct = game.score / game.list.length;
+    $("qMsg").textContent = pct === 1 ? "Perfeito. Você conhece a casa inteira." : pct >= .75 ? "Muito bom. Revise os cômodos que errou e jogue de novo." : "Explore os cômodos mais uma vez e tente de novo. As perguntas mudam a cada rodada.";
+    $("qCount").textContent = "RESULTADO";
+  }
+
+  $("gameBtn").addEventListener("click", function () { mode === "game" ? endGame() : startGame(); });
+  $("again").addEventListener("click", startGame);
+  $("leave").addEventListener("click", endGame);
+
+  show("/");
+})();
+</script>
+
+</body>
+</html>

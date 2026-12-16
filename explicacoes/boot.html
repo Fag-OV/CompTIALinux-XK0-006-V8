@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boot em 6 Passos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: uma "pista" de 6 estações no topo; a chave (cor de destaque) corre por ela; embaixo, a história da loja ao lado do terminal do Linux */
+:root {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #55627a;
+  --line: #d3dae6;
+  --accent: #e8962e;
+  --accent-soft: #fbe6c8;
+  --done: #2a9d8f;
+  --done-soft: #d4efeb;
+  --term-bg: #14213d;
+  --term-fg: #dfe7f3;
+  --term-dim: #8fa0bd;
+  --term-ok: #5fd3b0;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+    --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a;
+    --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1726; --surface: #18233a; --ink: #e6ecf5; --muted: #9aa8c0; --line: #2b3a57;
+  --accent: #f5b451; --accent-soft: #3d3220; --done: #4cc2b2; --done-soft: #1c3a3a;
+  --term-bg: #0a1020; --term-fg: #dfe7f3; --term-dim: #7c8daa; --term-ok: #5fd3b0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 6vw, 52px); line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
+.lead { margin: 0; max-width: 62ch; color: var(--muted); font-size: 18px; }
+.lead strong { color: var(--ink); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: inherit; cursor: pointer; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: 15px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn svg { width: 18px; height: 18px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1407; }
+.btn:focus-visible, .node button:focus-visible, .switch input:focus-visible + .knob { outline: 3px solid var(--done); outline-offset: 2px; }
+.switch { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.knob { width: 44px; height: 26px; border-radius: 13px; background: var(--line); position: relative; transition: background .2s; flex: none; }
+.knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.switch input:checked + .knob { background: var(--done); }
+.switch input:checked + .knob::after { transform: translateX(18px); }
+
+/* pista */
+.track { list-style: none; margin: 0; padding: 8px 0 0; display: flex; align-items: flex-start; }
+.node { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.node button {
+  width: 58px; height: 58px; border-radius: 50%; border: 2.5px solid var(--line); background: var(--surface); color: var(--muted);
+  display: grid; place-items: center; position: relative; transition: border-color .3s, background .3s, color .3s, transform .3s;
+}
+.node button svg { width: 26px; height: 26px; }
+.node .lbl { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; line-height: 1.2; }
+.node.done button { border-color: var(--done); background: var(--done-soft); color: var(--done); }
+.node.active button { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); transform: scale(1.12); }
+.node.active button::after {
+  content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; animation: pulse 1.6s ease-out infinite;
+}
+.node.active .lbl { color: var(--ink); font-weight: 600; }
+@keyframes pulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+.link { flex: 1; min-width: 6px; height: 5px; margin-top: 27px; background: var(--line); border-radius: 3px; position: relative; }
+.link > span { position: absolute; inset: 0; border-radius: 3px; background: var(--done); transform: scaleX(0); transform-origin: left; transition: transform .8s ease; }
+.link.done > span { transform: scaleX(1); }
+.link.pxe { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px); }
+.link .tag { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); font-family: var(--mono); font-size: 11px; color: var(--done); white-space: nowrap; }
+
+/* painel */
+.panel { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
+.card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 22px; min-width: 0; }
+.story { display: grid; gap: 12px; align-content: start; }
+.art { width: 104px; height: 104px; border-radius: 28px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.art svg { width: 56px; height: 56px; }
+.art.pop { animation: pop .5s ease; }
+@keyframes pop { 0% { transform: scale(.7) rotate(-8deg); } 70% { transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1) rotate(0); } }
+.step-num { font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 4px 0 0; letter-spacing: .04em; }
+.story h2 { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.15; margin: 0; text-wrap: balance; }
+.story p.txt { margin: 0; font-size: 17px; max-width: 46ch; }
+.who { display: inline-block; font-size: 14px; font-weight: 700; background: var(--bg); border-radius: 8px; padding: 4px 10px; width: fit-content; }
+
+.tech { display: grid; gap: 14px; align-content: start; }
+.term { background: var(--term-bg); border-radius: 12px; overflow: hidden; }
+.term-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.term-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--term-dim); opacity: .6; }
+.term-bar b { margin-left: 8px; font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--term-dim); }
+.term pre { margin: 0; padding: 14px; min-height: 132px; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--term-fg); white-space: pre-wrap; word-break: break-word; }
+.term pre .ok { color: var(--term-ok); }
+.term pre .dim { color: var(--term-dim); }
+.cursor { display: inline-block; width: 8px; height: 1em; background: var(--term-ok); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.tech h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.tech p { margin: 0; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; }
+.oops { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 15px; }
+.oops strong { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+
+.summary { font-family: var(--mono); font-size: 14px; color: var(--muted); text-align: center; margin: 0; }
+.summary span { color: var(--ink); font-weight: 600; }
+.hint { font-size: 13px; color: var(--muted); margin: -14px 0 0; }
+
+@media (max-width: 760px) {
+  .panel { grid-template-columns: 1fr; }
+  .switch { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .node { width: 50px; }
+  .node button { width: 40px; height: 40px; border-width: 2px; }
+  .node button svg { width: 19px; height: 19px; }
+  .node .lbl { font-size: 10px; }
+  .link { margin-top: 18px; height: 4px; }
+  .link .tag { top: -18px; font-size: 10px; }
+  .story h2 { font-size: 23px; }
+  .art { width: 80px; height: 80px; border-radius: 22px; }
+  .art svg { width: 42px; height: 42px; }
+  .card { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<style>body{margin:0}[hidden]{display:none!important}.wrap>*{min-width:0}.back{display:inline-block;font-family:var(--mono);font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:-12px}.back:hover{color:var(--ink)}</style>
+<style id="palette">
+/* Paleta Monocromático: preto, branco e cinzas; verde só para acertos; azul elétrico no terminal */
+:root { --bg: #ffffff; --surface: #ffffff; --ink: #0a0a0a; --muted: #666666; --line: #e3e3e3;
+  --accent: #0a0a0a; --accent-soft: #f0f0f0; --on-accent: #ffffff;
+  --done: #15803d; --done-soft: #dcfce7; --bad: #0a0a0a; --bad-soft: #f0f0f0;
+  --warn: #0057ff; --warn-soft: #e5eeff; --wall: #0a0a0a; --floor: #ffffff;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #000000; --surface: #111111; --ink: #f5f5f5; --muted: #9a9a9a; --line: #2a2a2a;
+  --accent: #f5f5f5; --accent-soft: #222222; --on-accent: #000000;
+  --done: #4ade80; --done-soft: #12301d; --bad: #f5f5f5; --bad-soft: #222222;
+  --warn: #4d8bff; --warn-soft: #0c1a33; --wall: #d6d6d6; --floor: #0b0b0b;
+  --term-bg: #0a0a0a; --term-fg: #f5f5f5; --term-dim: #8a8a8a; --term-ok: #4d8bff; color-scheme: dark; }
+.btn.primary, .badge { color: var(--on-accent) !important; }
+</style>
+<link rel="icon" href="../assets/tux.svg">
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="../index.html">← CompTIA Linux+ XK0-006 V8</a>
+  <header>
+    <p class="eyebrow">CompTIA Linux+ · objetivo 1.1</p>
+    <h1>Como o Linux liga, em 6 passos</h1>
+    <p class="lead">Pense numa <strong>loja abrindo de manhã</strong>. Cada pessoa faz a sua parte e passa a chave para a próxima. Aperte <strong>Reproduzir</strong> ou clique em cada etapa.</p>
+  </header>
+
+  <div class="controls">
+    <button class="btn" id="prev" type="button" aria-label="Etapa anterior">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Anterior
+    </button>
+    <button class="btn primary" id="play" type="button">
+      <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg><span id="playLbl">Reproduzir</span>
+    </button>
+    <button class="btn" id="next" type="button" aria-label="Próxima etapa">Próximo
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <label class="switch" for="pxe">
+      <input type="checkbox" id="pxe">
+      <span class="knob" aria-hidden="true"></span>
+      Boot pela rede (PXE)
+    </label>
+  </div>
+
+  <ol class="track" id="track" aria-label="Etapas do boot"></ol>
+  <p class="hint">Dica: use as setas ← → do teclado.</p>
+
+  <section class="panel" aria-live="polite">
+    <div class="card story">
+      <div class="art" id="art"></div>
+      <p class="step-num" id="stepNum"></p>
+      <h2 id="storyTitle"></h2>
+      <span class="who" id="who"></span>
+      <p class="txt" id="storyText"></p>
+    </div>
+    <div class="card tech">
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><b id="termTitle">console do servidor</b></div>
+        <pre id="term"></pre>
+      </div>
+      <div>
+        <h3>No Linux</h3>
+        <p id="techText"></p>
+      </div>
+      <div>
+        <h3>Para a prova</h3>
+        <ul class="chips" id="chips"></ul>
+      </div>
+      <div class="oops"><strong>Se travar aqui</strong><span id="oops"></span></div>
+    </div>
+  </section>
+
+  <p class="summary"><span>Firmware</span> → <span>GRUB2</span> → <span>kernel</span> → <span>initramfs</span> → <span>systemd</span> → <span>login</span></p>
+</main>
+
+<script>
+(function () {
+  var ICONS = {
+    power: '<path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+    menu: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12h8M8 15h5"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+    toolbox: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18M11 13v2h2v-2"/>',
+    checklist: '<path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17M10 6h11M10 12h11M10 18h11"/>',
+    door: '<path d="M6 21V4h9l3 2v15"/><path d="M3 21h18"/><circle cx="13.5" cy="12.5" r="1"/>',
+    network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'
+  };
+  function svg(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+  }
+
+  var STEPS = [
+    {
+      short: "Firmware", icon: "power", who: "O vigia", title: "O vigia liga a energia",
+      story: "Antes de tudo, o vigia acende as luzes e confere se está tudo inteiro (isso é o POST). Depois olha a lista de quem chamar primeiro: o disco, um pendrive ou a rede.",
+      tech: "O BIOS lê o MBR (primeiro setor do disco). O UEFI lê um arquivo .efi da partição ESP, em FAT32, montada em /boot/efi.",
+      chips: ["BIOS → MBR", "UEFI → ESP /boot/efi", "efibootmgr -v", "Secure Boot + shim"],
+      oops: "Não acha disco de boot: confira a ordem de boot e se o modo é UEFI ou BIOS.",
+      term: ["POST... memória 8192 MB OK", "UEFI: ordem de boot → disco 0", "lendo /boot/efi/EFI/rocky/shimx64.efi", "<ok>Secure Boot: assinatura válida</ok>"]
+    },
+    {
+      short: "GRUB2", icon: "menu", who: "A recepcionista", title: "A recepcionista mostra o cardápio",
+      story: "Ela pergunta qual sistema abrir hoje e entrega duas malas para o próximo: o gerente (o kernel) e uma caixa de ferramentas (o initramfs).",
+      tech: "O GRUB2 mostra o menu, junta os parâmetros do kernel e carrega o kernel e o initramfs na memória RAM.",
+      chips: ["/etc/default/grub", "grub2-mkconfig -o …", "update-grub", "menu: e → Ctrl+X"],
+      oops: "Aparece grub rescue>: o GRUB quebrou. Reinstale com grub2-install usando um disco de resgate.",
+      term: ["GNU GRUB 2.06  (menu por 5 s)", "> Rocky Linux (5.14.0-427.el9.x86_64)", "  Rocky Linux (5.14.0-362.el9.x86_64)", "<dim>carregando vmlinuz + initramfs...</dim>"]
+    },
+    {
+      short: "Kernel", icon: "chip", who: "O gerente", title: "O gerente assume a loja",
+      story: "Ele liga as máquinas e lê o bilhete com as instruções do dia que a recepcionista deixou (os parâmetros). Só que o cofre principal ainda está trancado.",
+      tech: "O kernel inicializa CPU, memória e dispositivos e recebe parâmetros como root=, ro e quiet. O \"cofre\" é o disco com o sistema (o root).",
+      chips: ["/boot/vmlinuz-*", "cat /proc/cmdline", "GRUB_CMDLINE_LINUX", "uname -r"],
+      oops: "Kernel panic depois de uma atualização: escolha o kernel anterior no menu do GRUB.",
+      term: ["Linux version 5.14.0-427.el9.x86_64", "Command line: root=/dev/mapper/rl-root ro quiet", "<dim>detectando CPU, memória, PCI, discos...</dim>", "montando initramfs como root temporário"]
+    },
+    {
+      short: "initramfs", icon: "toolbox", who: "A caixa de ferramentas", title: "A caixa de ferramentas abre o cofre",
+      story: "Dentro dela estão as chaves certas para abrir o cofre, mesmo que ele seja especial (LVM, RAID ou criptografado). Depois que o cofre abre, a caixa é guardada.",
+      tech: "O initramfs é um filesystem temporário em RAM com os drivers necessários. Ele monta o root real e faz switch_root para ele.",
+      chips: ["dracut -f", "update-initramfs -u", "lsinitrd", "rd.break"],
+      oops: "Para no shell dracut:/# com \"cannot find root device\": regenere o initramfs com dracut -f.",
+      term: ["dracut: carregando módulos nvme, dm_mod, xfs", "dracut: ativando LVM rl/root", "<ok>montado /sysroot</ok>", "switch_root → sistema real"]
+    },
+    {
+      short: "systemd", icon: "checklist", who: "A chefe de equipe", title: "A chefe de equipe acorda todo mundo",
+      story: "Com o cofre aberto, ela chama cada funcionário na ordem certa: primeiro o estoque (os discos do fstab), depois o caixa, o atendimento e o telefone (rede, SSH, web).",
+      tech: "O systemd é o primeiro processo (PID 1). Ele monta o /etc/fstab e inicia as units até chegar ao default.target.",
+      chips: ["PID 1", "systemd-analyze blame", "journalctl -b", "rescue.target"],
+      oops: "Um serviço falhou: veja com systemctl status e journalctl -u. Para manutenção, inicie com systemd.unit=rescue.target.",
+      term: ["systemd 252 rodando como PID 1", "<ok>[  OK  ]</ok> Mounted /home", "<ok>[  OK  ]</ok> Started NetworkManager", "<ok>[  OK  ]</ok> Started sshd.service", "<ok>[  OK  ]</ok> Reached target multi-user.target"]
+    },
+    {
+      short: "Login", icon: "door", who: "Portas abertas", title: "A loja abre para os clientes",
+      story: "Tudo pronto. Os clientes podem entrar pelo balcão (o terminal tty), pela vitrine (a interface gráfica) ou por telefone (SSH).",
+      tech: "O sistema chega ao multi-user.target (modo texto) ou ao graphical.target (interface gráfica) e mostra o login.",
+      chips: ["systemctl get-default", "systemctl set-default", "multi-user.target", "graphical.target"],
+      oops: "Esqueceu a senha do root: no GRUB, adicione rd.break e siga o procedimento de reset.",
+      term: ["Rocky Linux 9.4 (Blue Onyx)", "Kernel 5.14.0-427.el9.x86_64 on x86_64", "", "servidor login: <cursor>"]
+    }
+  ];
+
+  var PXE = {
+    0: {
+      title: "O vigia liga para a central",
+      story: "O vigia acende as luzes e faz o POST. Hoje não tem disco: ele liga para a central (o DHCP), que dá um endereço e diz onde buscar a recepcionista.",
+      tech: "A placa de rede pede um IP ao DHCP. A resposta também traz o servidor (next-server) e o arquivo de boot (filename).",
+      chips: ["PXE", "DHCP: IP + next-server + filename", "pxelinux.0 / grubx64.efi"],
+      oops: "Nenhuma resposta do DHCP: confira o servidor DHCP e se a máquina está na rede certa.",
+      term: ["POST... memória 8192 MB OK", "PXE: placa de rede pedindo boot", "DHCP: IP 10.0.0.50  next-server 10.0.0.1", "<ok>DHCP: filename grubx64.efi</ok>"]
+    },
+    1: {
+      title: "A recepcionista chega pela rede",
+      story: "Ela vem pela rede (TFTP) trazendo o cardápio e as duas malas: o gerente (kernel) e a caixa de ferramentas (initramfs).",
+      tech: "O bootloader chega por TFTP. O kernel e o initrd vêm por TFTP, HTTP ou NFS. Com Kickstart ou cloud-init a instalação fica automática.",
+      chips: ["TFTP", "Kickstart", "cloud-init", "DHCP + TFTP no servidor"],
+      oops: "Timeout no TFTP: confira o serviço tftp e o firewall (porta 69/UDP).",
+      term: ["TFTP: baixando grubx64.efi", "GRUB: menu de instalação", "HTTP: baixando vmlinuz + initrd.img", "<dim>inst.ks=http://10.0.0.1/ks.cfg</dim>"]
+    }
+  };
+
+  var current = 0, playing = false, timer = null, typeToken = 0, first = true;
+  var $ = function (id) { return document.getElementById(id); };
+  var track = $("track"), pxeBox = $("pxe");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function data(i) {
+    var s = STEPS[i], o = pxeBox.checked && PXE[i];
+    if (!o) return s;
+    var m = {}; for (var k in s) m[k] = s[k]; for (var k2 in o) m[k2] = o[k2];
+    return m;
+  }
+
+  function buildTrack() {
+    track.textContent = "";
+    STEPS.forEach(function (s, i) {
+      if (i > 0) {
+        var link = document.createElement("li");
+        link.className = "link"; link.setAttribute("aria-hidden", "true");
+        link.appendChild(document.createElement("span"));
+        track.appendChild(link);
+      }
+      var li = document.createElement("li");
+      li.className = "node";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", "Etapa " + (i + 1) + ": " + s.short);
+      b.innerHTML = svg(i === 1 && pxeBox.checked ? "network" : s.icon);
+      b.addEventListener("click", function () { stop(); go(i); });
+      var l = document.createElement("span");
+      l.className = "lbl"; l.textContent = s.short;
+      li.appendChild(b); li.appendChild(l);
+      track.appendChild(li);
+    });
+  }
+
+  function paintTrack() {
+    var nodes = track.querySelectorAll(".node"), links = track.querySelectorAll(".link");
+    nodes.forEach(function (n, i) {
+      n.classList.toggle("active", i === current);
+      n.classList.toggle("done", i < current);
+      var b = n.querySelector("button");
+      if (i === current) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+      if (i === 1) b.innerHTML = svg(pxeBox.checked ? "network" : STEPS[1].icon);
+    });
+    links.forEach(function (l, i) {
+      l.classList.toggle("done", i < current);
+      var isPxe = i === 0 && pxeBox.checked;
+      l.classList.toggle("pxe", isPxe);
+      var tag = l.querySelector(".tag");
+      if (isPxe && !tag) { tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "rede"; l.appendChild(tag); }
+      if (!isPxe && tag) tag.remove();
+    });
+  }
+
+  function lineHTML(t) {
+    var esc = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return esc.replace(/&lt;ok&gt;/g, '<span class="ok">').replace(/&lt;\/ok&gt;/g, "</span>")
+              .replace(/&lt;dim&gt;/g, '<span class="dim">').replace(/&lt;\/dim&gt;/g, "</span>")
+              .replace(/&lt;cursor&gt;/g, '<span class="cursor"></span>');
+  }
+  function plain(t) { return t.replace(/<\/?(ok|dim)>/g, "").replace(/<cursor>/g, ""); }
+
+  function typeTerm(lines, instant) {
+    var pre = $("term"), my = ++typeToken;
+    if (instant || reduce) { pre.innerHTML = lines.map(lineHTML).join("\n"); return; }
+    pre.innerHTML = "";
+    var li = 0, ci = 0, done = [];
+    function tick() {
+      if (my !== typeToken) return;
+      if (li >= lines.length) { pre.innerHTML = done.join("\n"); return; }
+      var full = plain(lines[li]);
+      ci += 2;
+      if (ci >= full.length) {
+        done.push(lineHTML(lines[li])); li++; ci = 0;
+        pre.innerHTML = done.join("\n");
+        setTimeout(tick, 220);
+      } else {
+        var partial = full.slice(0, ci).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        pre.innerHTML = done.concat([partial + '<span class="cursor"></span>']).join("\n");
+        setTimeout(tick, 18);
+      }
+    }
+    tick();
+  }
+
+  function go(i) {
+    current = Math.max(0, Math.min(STEPS.length - 1, i));
+    var d = data(current);
+    paintTrack();
+    var art = $("art");
+    art.innerHTML = svg(current === 1 && pxeBox.checked ? "network" : (current === 0 && pxeBox.checked ? "network" : d.icon));
+    art.classList.remove("pop"); void art.offsetWidth; if (!first) art.classList.add("pop");
+    $("stepNum").textContent = "PASSO " + (current + 1) + " DE " + STEPS.length + " · " + d.short.toUpperCase();
+    $("storyTitle").textContent = d.title;
+    $("who").textContent = d.who;
+    $("storyText").textContent = d.story;
+    $("techText").textContent = d.tech;
+    $("oops").textContent = d.oops;
+    var chips = $("chips"); chips.textContent = "";
+    d.chips.forEach(function (c) { var li = document.createElement("li"); li.textContent = c; chips.appendChild(li); });
+    typeTerm(d.term, first);
+    first = false;
+  }
+
+  function setPlayUI() {
+    $("playLbl").textContent = playing ? "Pausar" : "Reproduzir";
+    $("playIcon").innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>';
+  }
+  function stop() { playing = false; clearInterval(timer); setPlayUI(); }
+  function play() {
+    if (current === STEPS.length - 1) go(0);
+    playing = true; setPlayUI();
+    clearInterval(timer);
+    timer = setInterval(function () {
+      if (current >= STEPS.length - 1) { stop(); return; }
+      go(current + 1);
+      if (current >= STEPS.length - 1) stop();
+    }, 6000);
+  }
+
+  $("play").addEventListener("click", function () { playing ? stop() : play(); });
+  $("prev").addEventListener("click", function () { stop(); go(current - 1); });
+  $("next").addEventListener("click", function () { stop(); go(current + 1); });
+  pxeBox.addEventListener("change", function () { go(current); });
+  document.addEventListener("keydown", function (e) {
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowRight") { stop(); go(current + 1); }
+    if (e.key === "ArrowLeft") { stop(); go(current - 1); }
+  });
+
+  buildTrack();
+  go(0);
+})();
+</script>
+
+</body>
+</html>
