@@ -1,0 +1,51 @@
+name: Erro no conteúdo
+description: Informe uma resposta errada, uma explicação confusa ou uma informação desatualizada
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: pagina
+    attributes:
+      label: Página
+      options:
+        - Simulado completo
+        - Domínio 1 · Gerenciamento do sistema
+        - Domínio 2 · Serviços e usuários
+        - Domínio 3 · Segurança
+        - Domínio 4 · Automação, orquestração e scripts
+        - Domínio 5 · Solução de problemas
+        - Explicação · Boot (a loja abrindo de manhã)
+        - Explicação · FHS (a casa do Linux)
+        - Explicação · Arquiteturas (os idiomas da CPU)
+    validations:
+      required: true
+  - type: dropdown
+    id: parte
+    attributes:
+      label: Parte
+      options:
+        - Fichas
+        - Laboratório
+        - Classificador
+        - Simulado
+        - Explicação animada
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: onde
+    attributes:
+      label: Qual questão, ficha ou tarefa?
+      description: Copie o texto da pergunta, da ficha ou o título da tarefa.
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que está errado e qual seria o certo?
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte (opcional)
+      description: Link da documentação oficial (man page, documentação da distribuição ou objetivos da CompTIA) que confirma a correção.

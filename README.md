@@ -1,6 +1,10 @@
 # Estudo XK0-006 · CompTIA Linux+
 
-Material de estudo gratuito, em português, para a certificação **CompTIA Linux+ (XK0-006)**.
+Material gratuito e interativo, em português, para quem vai fazer a certificação **CompTIA Linux+ (exame XK0-006 V8)**.
+
+🔗 **Acesse o site:** https://fag-ov.github.io/CompTIALinux-XK0-006-V8/
+
+## O que tem aqui
 
 O conteúdo segue os 5 domínios oficiais do exame. Cada domínio tem:
 
@@ -39,7 +43,7 @@ Sugestão de estudo:
 1. Envie esta pasta para um repositório (por exemplo, `XK0-006`).
 2. No repositório, vá em **Settings → Pages**.
 3. Em **Build and deployment**, escolha **Deploy from a branch**, o branch `main` e a pasta `/ (root)`.
-4. Depois de alguns minutos, o site estará em `https://<seu-usuario>.github.io/XK0-006/`.
+4. Depois de alguns minutos, o site estará em `https://fag-ov.github.io/CompTIALinux-XK0-006-V8/`.
 
 O arquivo `.nojekyll` faz o GitHub publicar os arquivos como estão, sem processar com Jekyll.
 
@@ -85,4 +89,4 @@ O Tux foi criado por Larry Ewing com o GIMP, e o uso é livre desde que o autor 
 - [Página oficial do CompTIA Linux+](https://www.comptia.org/en-us/certifications/linux/), onde estão os objetivos do exame.
 - *CompTIA Linux+ Study Guide*, 6ª edição (Sybex/Wiley), usado como referência de estudo. Nenhum trecho do livro é reproduzido aqui.
 
-Encontrou um erro? Abra uma issue.
+Encontrou um erro? [Abra uma issue](https://github.com/Fag-OV/CompTIALinux-XK0-006-V8/issues/new/choose): há um formulário pronto para isso.
