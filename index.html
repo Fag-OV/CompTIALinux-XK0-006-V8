@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CompTIA Linux+ XK0-006 V8</title>
+<meta name="description" content="Material gratuito em português para a certificação CompTIA Linux+ (XK0-006): fichas, laboratórios, classificadores, simulados e explicações animadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="icon" href="assets/tux.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="top"></header>
+
+<main class="gutter">
+  <div class="container stack">
+    <section>
+      <p class="eyebrow">CompTIA Linux+ · XK0-006 (V8)</p>
+      <h1>Estude para o Linux+ em português</h1>
+      <p class="lead">Material gratuito para a certificação <strong>CompTIA Linux+</strong>, organizado pelos 5 domínios oficiais. Cada domínio tem <strong>fichas</strong>, <strong>laboratório</strong>, <strong>classificador</strong> e <strong>simulado</strong>.</p>
+      <div class="facts-row"><span>até 90 questões</span><span>90 minutos</span><span>múltipla escolha + práticas (PBQ)</span><span>nota de 100 a 900 · aprovação 720</span></div>
+      <div class="hero-actions">
+        <a class="btn primary" href="simulado.html">Simulado completo</a>
+        <a class="btn" href="explicacoes/boot.html">Para começar: o boot animado</a>
+      </div>
+      <p class="small muted" id="fullBest" style="margin:10px 0 0"></p>
+    </section>
+
+    <section>
+      <h2>Os 5 domínios da prova</h2>
+      <p class="muted" style="margin:0 0 14px">A barra mostra o peso de cada domínio na nota.</p>
+      <div class="domains" id="domains"></div>
+    </section>
+
+    <section>
+      <h2>Como estudar</h2>
+      <ol class="steps">
+        <li><b>Um domínio por vez</b><p>Comece pelas fichas, faça o laboratório na sua VM e jogue o classificador.</p></li>
+        <li><b>Simulado do domínio</b><p>Repita até passar de 80%. As questões mudam a cada rodada.</p></li>
+        <li><b>Simulado completo</b><p>Faça a prova cronometrada e revise primeiro os domínios abaixo de 70% no relatório.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Explicações animadas</h2>
+      <p class="muted" style="margin:0 0 14px">Os temas mais abstratos contados com analogias, para entender antes de decorar.</p>
+      <div class="explainers" id="explainers"></div>
+    </section>
+
+    <section class="notice">
+      <p><b>Material independente e não oficial.</b> Este projeto não tem afiliação com a CompTIA. As questões foram escritas para este site e não são da prova real.</p>
+      <p>A prova real inclui questões práticas (performance-based) que um site não reproduz. Pratique em máquinas virtuais com as duas famílias de distribuição (RPM e Debian).</p>
+    </section>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+<script src="assets/data/domains.js"></script>
+<script src="assets/data/d1.js"></script>
+<script src="assets/data/d2.js"></script>
+<script src="assets/data/d3.js"></script>
+<script src="assets/data/d4.js"></script>
+<script src="assets/data/d5.js"></script>
+<script src="assets/app.js"></script>
+<script>XK.initHome();</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domínio 2 · CompTIA Linux+ XK0-006 V8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="icon" href="assets/tux.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="gutter">
+  <div class="container stack">
+    <section>
+      <p class="eyebrow" id="dEyebrow"></p>
+      <h1 id="dTitle"></h1>
+      <p class="lead" id="dSub"></p>
+    </section>
+    <section class="card">
+      <h3>Objetivos oficiais</h3>
+      <ul class="objectives" id="dObjectives"></ul>
+    </section>
+    <section>
+      <h3>Explicações animadas deste domínio</h3>
+      <div class="explainers" id="dExplainers"></div>
+    </section>
+    <section>
+      <div class="tabs" role="tablist" aria-label="Atividades">
+        <button class="tab" role="tab" type="button" data-tab="fichas" aria-controls="p-fichas">Fichas</button>
+        <button class="tab" role="tab" type="button" data-tab="lab" aria-controls="p-lab">Laboratório</button>
+        <button class="tab" role="tab" type="button" data-tab="classificador" aria-controls="p-classificador">Classificador</button>
+        <button class="tab" role="tab" type="button" data-tab="simulado" aria-controls="p-simulado">Simulado</button>
+      </div>
+      <div class="tabpanel" id="p-fichas" role="tabpanel"></div>
+      <div class="tabpanel" id="p-lab" role="tabpanel" hidden></div>
+      <div class="tabpanel" id="p-classificador" role="tabpanel" hidden></div>
+      <div class="tabpanel" id="p-simulado" role="tabpanel" hidden></div>
+    </section>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="assets/data/domains.js"></script>
+<script src="assets/data/d2.js"></script>
+<script src="assets/app.js"></script>
+<script>XK.initDomain(2);</script>
+</body>
+</html>
